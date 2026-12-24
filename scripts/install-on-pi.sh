@@ -36,6 +36,22 @@ install -m 0644 "${REPO_ROOT}/os/greetd/config.toml" /etc/greetd/config.toml
 AGREETY_BIN="$(command -v agreety || echo /usr/sbin/agreety)"
 sed -i "s|/usr/sbin/agreety|${AGREETY_BIN}|g" /etc/greetd/config.toml
 
+# Boot straight into Berry for the installing user (no TTY1 login fight)
+if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+    cat <<EOF > /etc/greetd/config.toml
+[terminal]
+vt = 7
+
+[initial_session]
+command = "/usr/local/bin/berry-session"
+user = "${SUDO_USER}"
+
+[default_session]
+command = "${AGREETY_BIN} --cmd /usr/local/bin/berry-session"
+user = "_greetd"
+EOF
+fi
+
 echo "[3/5] Installing session launcher and hardened hardware services..."
 install -m 0755 "${REPO_ROOT}/os/session/berry-session" /usr/local/bin/berry-session
 install -m 0755 "${REPO_ROOT}/os/services/berry-autoscale.py" /usr/local/bin/berry-autoscale.py

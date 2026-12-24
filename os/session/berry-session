@@ -31,4 +31,4 @@ mkdir -p "$HOME/.config/labwc" \
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
 
-exec labwc
+exec labwc > "$HOME/.config/berry/labwc.log" 2>&1
