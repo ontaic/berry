@@ -1,0 +1,24 @@
+# Berry by Ontaic — minimal Wayland + labwc + GTK4/libadwaita base packages
+labwc
+greetd
+waybar
+fuzzel
+mako-notifier
+swaybg
+foot
+wlr-randr
+kanshi
+wayvnc
+plymouth
+flatpak
+polkitd
+network-manager
+papirus-icon-theme
+python3
+python3-gi
+python3-pip
+gir1.2-gtk-4.0
+gir1.2-adw-1
+fonts-inter
+fonts-jetbrains-mono
+gpiod

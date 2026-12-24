@@ -1,0 +1,66 @@
+name: Build Berry OS Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Debian / Raspberry Pi OS release codename"
+        required: true
+        default: "bookworm"
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-arm64:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Berry repository
+        uses: actions/checkout@v4
+
+      - name: Install pi-gen dependencies & QEMU ARM64 emulation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coreutils quilt parted qemu-user-static debootstrap \
+            zerofree zip dosfstools libarchive-tools libcap2-bin grep rsync xz-utils \
+            file git curl bc gpg pigz arch-test
+
+      - name: Clone official RPi-Distro/pi-gen (arm64)
+        run: |
+          git clone --depth 1 --branch arm64 https://github.com/RPi-Distro/pi-gen.git build/pi-gen/upstream
+
+      - name: Configure pi-gen for Berry by Ontaic
+        run: |
+          cat <<EOF > build/pi-gen/upstream/config
+          IMG_NAME="berry-by-ontaic"
+          RELEASE="${{ github.event.inputs.release || 'bookworm' }}"
+          DEPLOY_COMPRESSION="xz"
+          LOCALE_DEFAULT="en_US.UTF-8"
+          KEYBOARD_KEYMAP="us"
+          KEYBOARD_LAYOUT="English (US)"
+          TIMEZONE_DEFAULT="UTC"
+          DISABLE_FIRST_BOOT_USER_RENAME=0
+          ENABLE_SSH=0
+          STAGE_LIST="stage0 stage1 stage2 ${GITHUB_WORKSPACE}/build/pi-gen/stage-berry"
+          EOF
+          touch build/pi-gen/upstream/stage2/SKIP_IMAGES
+          touch build/pi-gen/stage-berry/EXPORT_IMAGE
+          chmod +x build/pi-gen/stage-berry/prerun.sh \
+                   build/pi-gen/stage-berry/01-strip-bloat/00-run.sh \
+                   build/pi-gen/stage-berry/02-install-berry/00-run.sh
+
+      - name: Build ARM64 image
+        env:
+          BERRY_REPO_ROOT: ${{ github.workspace }}
+        run: |
+          cd build/pi-gen/upstream
+          sudo -E ./build.sh
+
+      - name: Upload flashable image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: berry-by-ontaic-arm64
+          path: build/pi-gen/upstream/deploy/*.img.xz
+          if-no-files-found: error

@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run unit tests & JSON/syntax checks
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Lint shell scripts with shellcheck
+        run: |
+          shellcheck \
+            os/labwc/autostart \
+            os/session/berry-session \
+            os/services/berry-perf-profile.sh \
+            os/services/berry-hw-helper \
+            build/scripts/build-image.sh \
+            scripts/install-on-pi.sh

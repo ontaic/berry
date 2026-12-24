@@ -1,0 +1,19 @@
+#!/bin/sh
+# Berry by Ontaic — labwc session autostart
+# Edit ~/.config/labwc/autostart freely to customize your startup apps.
+
+/usr/local/bin/berry-perf-profile.sh &
+/usr/local/bin/berry-autoscale.py &
+
+swaybg -c '#0B0C0F' &
+mako &
+
+WAYBAR_CFG="$HOME/.config/waybar/config.jsonc"
+WAYBAR_CSS="$HOME/.config/waybar/style.css"
+[ -f "$WAYBAR_CFG" ] || WAYBAR_CFG="/etc/berry/waybar/config.jsonc"
+[ -f "$WAYBAR_CSS" ] || WAYBAR_CSS="/etc/berry/waybar/style.css"
+waybar -c "$WAYBAR_CFG" -s "$WAYBAR_CSS" &
+
+if [ ! -f "$HOME/.config/berry/persona" ]; then
+    berry-firstboot &
+fi

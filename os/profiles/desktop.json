@@ -1,0 +1,21 @@
+{
+  "id": "desktop",
+  "name": "Desktop",
+  "tagline": "Balanced daily-driver layout with full Settings, Hardware Hub, and App Store.",
+  "guardrails": {
+    "hideAdvancedHardwareToggles": false,
+    "confirmSystemChanges": false
+  },
+  "ui": {
+    "panelHeight": 34,
+    "fontScale": 1.0,
+    "animations": "auto",
+    "showDock": true
+  },
+  "pinnedApps": [
+    "chromium",
+    "foot",
+    "berry-store",
+    "berry-settings"
+  ]
+}

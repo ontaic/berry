@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Berry by Ontaic
+Description=Fast, minimal dark boot splash for Berry by Ontaic
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/berry
+ScriptFile=/usr/share/plymouth/themes/berry/berry.script

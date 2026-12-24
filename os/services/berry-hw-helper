@@ -1,0 +1,83 @@
+#!/bin/sh
+# Berry by Ontaic — Hardened PolicyKit hardware helper
+# Strict allowlist only. Atomic writes to /boot/firmware/config.txt.
+# Usage: berry-hw-helper <ssh|vnc|i2c|spi|pcie> <enable|disable>
+
+set -eu
+umask 022
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Must be run as root via PolicyKit." >&2
+    exit 1
+fi
+
+if [ "$#" -ne 2 ]; then
+    echo "Usage: berry-hw-helper <ssh|vnc|i2c|spi|pcie> <enable|disable>" >&2
+    exit 2
+fi
+
+IFACE="$1"
+ACTION="$2"
+CONFIG_TXT="/boot/firmware/config.txt"
+
+case "$ACTION" in
+    enable|disable) ;;
+    *)
+        echo "Invalid action: $ACTION" >&2
+        exit 2
+        ;;
+esac
+
+set_dtparam_atomic() {
+    PARAM="$1"
+    STATE="$2"
+
+    if [ ! -f "$CONFIG_TXT" ] || [ -L "$CONFIG_TXT" ]; then
+        echo "Missing or invalid $CONFIG_TXT" >&2
+        exit 1
+    fi
+
+    TMP_FILE="$(mktemp "${CONFIG_TXT}.berry.XXXXXX")"
+    trap 'rm -f "$TMP_FILE"' EXIT
+
+    grep -v -E "^[[:space:]]*${PARAM}(=.*)?[[:space:]]*$" "$CONFIG_TXT" > "$TMP_FILE" || true
+    if [ "$STATE" = "enable" ]; then
+        printf '%s=on\n' "$PARAM" >> "$TMP_FILE"
+    else
+        printf '%s=off\n' "$PARAM" >> "$TMP_FILE"
+    fi
+
+    chmod 0644 "$TMP_FILE"
+    mv "$TMP_FILE" "$CONFIG_TXT"
+    trap - EXIT
+}
+
+case "$IFACE" in
+    ssh)
+        if [ "$ACTION" = "enable" ]; then
+            systemctl enable --now ssh.service
+        else
+            systemctl disable --now ssh.service
+        fi
+        ;;
+    vnc)
+        if [ "$ACTION" = "enable" ]; then
+            systemctl enable --now wayvnc.service
+        else
+            systemctl disable --now wayvnc.service
+        fi
+        ;;
+    i2c)
+        set_dtparam_atomic "dtparam=i2c_arm" "$ACTION"
+        ;;
+    spi)
+        set_dtparam_atomic "dtparam=spi" "$ACTION"
+        ;;
+    pcie)
+        set_dtparam_atomic "dtparam=pciex1" "$ACTION"
+        ;;
+    *)
+        echo "Unsupported interface: $IFACE" >&2
+        exit 2
+        ;;
+esac

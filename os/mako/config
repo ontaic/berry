@@ -1,0 +1,14 @@
+# Berry by Ontaic — Mako notification style
+font=Inter 10
+background-color=#1A1D26
+text-color=#F4F5F7
+border-color=#363C4E
+border-size=1
+border-radius=10
+padding=12
+margin=12
+default-timeout=4500
+
+[urgency=high]
+border-color=#FF2E63
+default-timeout=0

@@ -1,0 +1,46 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 34,
+  "spacing": 8,
+  "modules-left": ["custom/launcher", "wlr/taskbar"],
+  "modules-center": ["clock"],
+  "modules-right": ["custom/hw-status", "network", "pulseaudio", "custom/settings"],
+
+  "custom/launcher": {
+    "format": "◆ BERRY",
+    "tooltip": false,
+    "on-click": "fuzzel"
+  },
+  "wlr/taskbar": {
+    "format": "{icon} {title:.18}",
+    "icon-size": 16,
+    "on-click": "activate",
+    "on-click-middle": "close"
+  },
+  "clock": {
+    "format": "{:%a %b %d  %H:%M}",
+    "tooltip-format": "{:%Y-%m-%d}"
+  },
+  "custom/hw-status": {
+    "exec": "python3 -c \"t=int(open('/sys/class/thermal/thermal_zone0/temp').read())/1000; print(f'{t:.0f}°C')\" 2>/dev/null || echo '--°C'",
+    "interval": 5,
+    "tooltip": true,
+    "on-click": "berry-settings --page hardware"
+  },
+  "network": {
+    "format-wifi": "Wi-Fi {signalStrength}%",
+    "format-ethernet": "ETH",
+    "format-disconnected": "Offline",
+    "on-click": "berry-settings --page network"
+  },
+  "pulseaudio": {
+    "format": "Vol {volume}%",
+    "format-muted": "Muted"
+  },
+  "custom/settings": {
+    "format": "Hub",
+    "tooltip": false,
+    "on-click": "berry-settings"
+  }
+}

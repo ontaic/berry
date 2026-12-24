@@ -1,0 +1,21 @@
+{
+  "id": "beginner",
+  "name": "Beginner",
+  "tagline": "Simplified dock, larger touch-friendly targets, and built-in guardrails.",
+  "guardrails": {
+    "hideAdvancedHardwareToggles": true,
+    "confirmSystemChanges": true
+  },
+  "ui": {
+    "panelHeight": 42,
+    "fontScale": 1.1,
+    "animations": "auto",
+    "showDock": true
+  },
+  "pinnedApps": [
+    "chromium",
+    "berry-store",
+    "berry-settings",
+    "org.gnome.Nautilus"
+  ]
+}

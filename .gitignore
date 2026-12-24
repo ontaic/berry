@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+build/pi-gen/work/
+build/pi-gen/deploy/
+build/pi-gen/upstream/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Local build artifacts
+*.img
+*.img.xz
+*.log

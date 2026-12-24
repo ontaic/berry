@@ -1,0 +1,78 @@
+/* Berry by Ontaic — Waybar stylesheet (driven by design/tokens.json) */
+
+* {
+  font-family: Inter, "Plus Jakarta Sans", Cantarell, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+}
+
+window#waybar {
+  background-color: #0B0C0F;
+  color: #F4F5F7;
+  border-bottom: 1px solid #262A36;
+}
+
+#custom-launcher {
+  color: #F4F5F7;
+  background-color: #1A1D26;
+  border: 1px solid #262A36;
+  border-radius: 6px;
+  margin: 4px 0 4px 8px;
+  padding: 0 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+#custom-launcher:hover {
+  border-color: #FF2E63;
+  color: #FF2E63;
+}
+
+#taskbar button {
+  color: #9CA3B5;
+  padding: 0 10px;
+  margin: 4px 2px;
+  border-radius: 6px;
+}
+
+#taskbar button.active {
+  background-color: #1A1D26;
+  color: #F4F5F7;
+  border-bottom: 2px solid #FF2E63;
+}
+
+#clock {
+  color: #F4F5F7;
+  font-weight: 600;
+}
+
+#custom-hw-status,
+#network,
+#pulseaudio,
+#custom-settings {
+  background-color: #12141A;
+  color: #9CA3B5;
+  border: 1px solid #262A36;
+  border-radius: 6px;
+  margin: 4px 3px;
+  padding: 0 10px;
+}
+
+#custom-hw-status {
+  font-family: "JetBrains Mono", monospace;
+  color: #F4F5F7;
+}
+
+#custom-settings {
+  margin-right: 8px;
+  background-color: rgba(255, 46, 99, 0.16);
+  border-color: #FF2E63;
+  color: #F4F5F7;
+}
+
+#custom-settings:hover {
+  background-color: #FF2E63;
+}

@@ -1,0 +1,73 @@
+{
+  "version": "0.1.0",
+  "apps": [
+    {
+      "id": "vscodium",
+      "name": "VSCodium",
+      "summary": "Open-source code editor without telemetry—preconfigured for Python, C++, and Rust on ARM.",
+      "category": "development",
+      "source": {
+        "backend": "flatpak",
+        "ref": "com.vscodium.codium"
+      },
+      "compatibility": {
+        "pi5": "optimal",
+        "pi4": "good",
+        "pi3": "limited",
+        "zero2w": "unsupported"
+      },
+      "screenshots": []
+    },
+    {
+      "id": "thonny",
+      "name": "Thonny Python IDE",
+      "summary": "Beginner-friendly Python editor with built-in MicroPython support for Pico and microcontrollers.",
+      "category": "education",
+      "source": {
+        "backend": "apt",
+        "ref": "thonny"
+      },
+      "compatibility": {
+        "pi5": "optimal",
+        "pi4": "optimal",
+        "pi3": "good",
+        "zero2w": "good"
+      },
+      "screenshots": []
+    },
+    {
+      "id": "kicad",
+      "name": "KiCad",
+      "summary": "Full open-source schematic capture and PCB layout suite for electronics makers.",
+      "category": "maker",
+      "source": {
+        "backend": "apt",
+        "ref": "kicad"
+      },
+      "compatibility": {
+        "pi5": "optimal",
+        "pi4": "good",
+        "pi3": "limited",
+        "zero2w": "unsupported"
+      },
+      "screenshots": []
+    },
+    {
+      "id": "mpv",
+      "name": "mpv Media Player",
+      "summary": "Hardware-accelerated, ultra-lightweight video player tuned for Wayland.",
+      "category": "media",
+      "source": {
+        "backend": "apt",
+        "ref": "mpv"
+      },
+      "compatibility": {
+        "pi5": "optimal",
+        "pi4": "optimal",
+        "pi3": "good",
+        "zero2w": "good"
+      },
+      "screenshots": []
+    }
+  ]
+}

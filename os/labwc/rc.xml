@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <gap>6</gap>
+    <adaptiveSync>no</adaptiveSync>
+  </core>
+
+  <theme>
+    <name>BerryDark</name>
+    <cornerRadius>10</cornerRadius>
+    <font name="Inter" size="10" />
+    <dropShadows>no</dropShadows>
+  </theme>
+
+  <focus>
+    <followMouse>no</followMouse>
+    <raiseOnFocus>yes</raiseOnFocus>
+  </focus>
+
+  <keyboard>
+    <default />
+    <keybind key="W-Return">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="W-Space">
+      <action name="Execute" command="fuzzel" />
+    </keybind>
+    <keybind key="W-Comma">
+      <action name="Execute" command="berry-settings" />
+    </keybind>
+    <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <keybind key="W-f">
+      <action name="ToggleMaximize" />
+    </keybind>
+  </keyboard>
+
+  <windowRules>
+    <windowRule identifier="com.ontaic.berry.firstboot">
+      <action name="Center" />
+    </windowRule>
+    <windowRule identifier="com.ontaic.berry.settings">
+      <action name="Center" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

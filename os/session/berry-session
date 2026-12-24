@@ -1,0 +1,34 @@
+#!/bin/sh
+# Berry by Ontaic — Wayland desktop session launcher
+# Copies starter configs into ~/.config/ on first run so users can edit anything.
+
+set -eu
+
+export XDG_CURRENT_DESKTOP="labwc:wlroots"
+export XDG_SESSION_TYPE="wayland"
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM="wayland;xcb"
+export GTK_THEME="Adwaita:dark"
+
+# Ensure user-editable config directories exist
+mkdir -p "$HOME/.config/labwc" \
+         "$HOME/.config/waybar" \
+         "$HOME/.config/fuzzel" \
+         "$HOME/.config/mako" \
+         "$HOME/.config/gtk-4.0" \
+         "$HOME/.config/berry"
+
+# Seed defaults without overwriting user edits
+[ -f "$HOME/.config/labwc/rc.xml" ] || cp /etc/berry/labwc/rc.xml "$HOME/.config/labwc/rc.xml"
+[ -f "$HOME/.config/labwc/autostart" ] || cp /etc/berry/labwc/autostart "$HOME/.config/labwc/autostart"
+[ -f "$HOME/.config/waybar/config.jsonc" ] || cp /etc/berry/waybar/config.jsonc "$HOME/.config/waybar/config.jsonc"
+[ -f "$HOME/.config/waybar/style.css" ] || cp /etc/berry/waybar/style.css "$HOME/.config/waybar/style.css"
+[ -f "$HOME/.config/fuzzel/fuzzel.ini" ] || cp /etc/berry/fuzzel/fuzzel.ini "$HOME/.config/fuzzel/fuzzel.ini"
+[ -f "$HOME/.config/mako/config" ] || cp /etc/berry/mako/config "$HOME/.config/mako/config"
+[ -f "$HOME/.config/gtk-4.0/gtk.css" ] || cp /etc/berry/gtk4/berry-dark.css "$HOME/.config/gtk-4.0/gtk.css"
+
+# Unified dark icon pack & dark preference
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+
+exec labwc

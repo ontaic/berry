@@ -1,0 +1,30 @@
+# BerryDark — labwc Openbox theme (flat, high-contrast dark neutrals + sharp accent)
+
+border.width: 1
+padding.width: 10
+padding.height: 6
+window.handle.width: 0
+
+window.active.border.color: #363C4E
+window.inactive.border.color: #262A36
+
+window.active.title.bg: flat solid
+window.active.title.bg.color: #12141A
+window.active.label.text.color: #F4F5F7
+
+window.inactive.title.bg: flat solid
+window.inactive.title.bg.color: #0B0C0F
+window.inactive.label.text.color: #636A7E
+
+window.active.button.unpressed.image.color: #9CA3B5
+window.active.button.hover.image.color: #FF2E63
+window.inactive.button.unpressed.image.color: #636A7E
+
+menu.border.width: 1
+menu.border.color: #262A36
+menu.items.bg: flat solid
+menu.items.bg.color: #1A1D26
+menu.items.text.color: #F4F5F7
+menu.items.active.bg: flat solid
+menu.items.active.bg.color: #FF2E63
+menu.items.active.text.color: #F4F5F7
