@@ -18,7 +18,7 @@ apt-get install -y $(grep -v -E '^\s*(#|$)' "${REPO_ROOT}/build/pi-gen/stage-ber
 
 echo "[2/5] Installing Berry configs, themes, and Plymouth splash..."
 install -d /etc/berry/labwc /etc/berry/waybar /etc/berry/fuzzel /etc/berry/mako \
-           /etc/berry/profiles /etc/berry/gtk4 /etc/greetd \
+           /etc/berry/profiles /etc/berry/gtk4 /etc/berry/store /etc/greetd \
            /usr/local/bin /usr/local/libexec \
            /usr/share/polkit-1/actions /usr/share/plymouth/themes/berry \
            /usr/share/themes/BerryDark/openbox-3
@@ -30,6 +30,7 @@ cp -r "${REPO_ROOT}/os/fuzzel/"* /etc/berry/fuzzel/
 cp -r "${REPO_ROOT}/os/mako/"* /etc/berry/mako/
 cp -r "${REPO_ROOT}/os/profiles/"* /etc/berry/profiles/
 cp -r "${REPO_ROOT}/os/theme/gtk4/"* /etc/berry/gtk4/
+cp "${REPO_ROOT}/apps/berry-store/catalog/apps.json" /etc/berry/store/apps.json
 cp -r "${REPO_ROOT}/os/plymouth/berry/"* /usr/share/plymouth/themes/berry/
 install -m 0644 "${REPO_ROOT}/os/greetd/config.toml" /etc/greetd/config.toml
 
@@ -42,7 +43,7 @@ install -m 0644 "${REPO_ROOT}/apps/berry-settings/polkit/com.ontaic.berry.hardwa
     /usr/share/polkit-1/actions/com.ontaic.berry.hardware.policy
 
 echo "[4/5] Installing Berry apps (berry-settings, berry-firstboot, berry-store)..."
-pip3 install --break-system-packages --no-deps --force-reinstall \
+pip3 install --break-system-packages --no-build-isolation --no-deps --force-reinstall \
     "${REPO_ROOT}/apps/berry-settings" \
     "${REPO_ROOT}/apps/berry-firstboot" \
     "${REPO_ROOT}/apps/berry-store"

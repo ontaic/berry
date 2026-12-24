@@ -9,6 +9,7 @@ install -d "${ROOTFS_DIR}/etc/berry/fuzzel"
 install -d "${ROOTFS_DIR}/etc/berry/mako"
 install -d "${ROOTFS_DIR}/etc/berry/profiles"
 install -d "${ROOTFS_DIR}/etc/berry/gtk4"
+install -d "${ROOTFS_DIR}/etc/berry/store"
 install -d "${ROOTFS_DIR}/etc/greetd"
 install -d "${ROOTFS_DIR}/usr/local/bin"
 install -d "${ROOTFS_DIR}/usr/local/libexec"
@@ -23,6 +24,7 @@ cp -r "${BERRY_SRC}/os/fuzzel/"* "${ROOTFS_DIR}/etc/berry/fuzzel/"
 cp -r "${BERRY_SRC}/os/mako/"* "${ROOTFS_DIR}/etc/berry/mako/"
 cp -r "${BERRY_SRC}/os/profiles/"* "${ROOTFS_DIR}/etc/berry/profiles/"
 cp -r "${BERRY_SRC}/os/theme/gtk4/"* "${ROOTFS_DIR}/etc/berry/gtk4/"
+cp "${BERRY_SRC}/apps/berry-store/catalog/apps.json" "${ROOTFS_DIR}/etc/berry/store/apps.json"
 cp -r "${BERRY_SRC}/os/plymouth/berry/"* "${ROOTFS_DIR}/usr/share/plymouth/themes/berry/"
 install -m 0644 "${BERRY_SRC}/os/greetd/config.toml" "${ROOTFS_DIR}/etc/greetd/config.toml"
 
@@ -35,9 +37,9 @@ install -m 0644 "${BERRY_SRC}/apps/berry-settings/polkit/com.ontaic.berry.hardwa
 
 cp -r "${BERRY_SRC}/apps" "${ROOTFS_DIR}/opt/berry-apps"
 on_chroot << 'EOF'
-pip3 install --break-system-packages --no-deps /opt/berry-apps/berry-settings
-pip3 install --break-system-packages --no-deps /opt/berry-apps/berry-firstboot
-pip3 install --break-system-packages --no-deps /opt/berry-apps/berry-store
+pip3 install --break-system-packages --no-build-isolation --no-deps /opt/berry-apps/berry-settings
+pip3 install --break-system-packages --no-build-isolation --no-deps /opt/berry-apps/berry-firstboot
+pip3 install --break-system-packages --no-build-isolation --no-deps /opt/berry-apps/berry-store
 systemctl enable greetd.service
 systemctl enable NetworkManager.service
 plymouth-set-default-theme berry || true

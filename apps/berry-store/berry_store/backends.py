@@ -9,7 +9,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-CATALOG_PATH = Path(__file__).resolve().parents[1] / "catalog" / "apps.json"
+SYSTEM_CATALOG_PATH = Path("/etc/berry/store/apps.json")
+LOCAL_CATALOG_PATH = Path(__file__).resolve().parents[1] / "catalog" / "apps.json"
+CATALOG_PATH = SYSTEM_CATALOG_PATH if SYSTEM_CATALOG_PATH.exists() else LOCAL_CATALOG_PATH
 
 # Strict ref allowlists to prevent command or flag injection
 _APT_PKG_RE = re.compile(r"^[a-z0-9][a-z0-9+\-.]{1,63}$")
