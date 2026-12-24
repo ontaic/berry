@@ -1,15 +1,16 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "berry-settings"
-version = "0.1.0"
-description = "Unified Settings and Hardware Hub for Berry by Ontaic"
+version = "0.2.0"
+description = "Unified Settings, Hardware Hub, GPIO Viewer, and Power Menu for Berry by Ontaic"
 requires-python = ">=3.11"
 
 [project.scripts]
 berry-settings = "berry_settings.main:main"
+berry-power = "berry_settings.power:main"
 
 [tool.setuptools]
 packages = ["berry_settings"]

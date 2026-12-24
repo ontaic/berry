@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Berry by Ontaic — Live Raspberry Pi OS Lite installer
-# Run this on a fresh Raspberry Pi OS Lite (64-bit) install for fast testing.
+# Berry by Ontaic v0.2 — Live Raspberry Pi OS Lite (Bookworm 64-bit) installer
 
 set -euo pipefail
 
@@ -11,32 +10,43 @@ fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-echo "[1/5] Installing Wayland, labwc, greetd, and GTK4 packages..."
+echo "[1/6] Installing Wayland, labwc, dock, Polkit agent, file manager, browser, and GTK4 stack..."
 apt-get update
 # shellcheck disable=SC2046
 apt-get install -y $(grep -v -E '^\s*(#|$)' "${REPO_ROOT}/build/pi-gen/stage-berry/00-base-packages/00-packages")
 
-echo "[2/5] Installing Berry configs, themes, and Plymouth splash..."
+echo "[2/6] Deploying Berry v0.2 configs, wallpaper, vector icons, and .desktop launchers..."
 install -d /etc/berry/labwc /etc/berry/waybar /etc/berry/fuzzel /etc/berry/mako \
-           /etc/berry/profiles /etc/berry/gtk4 /etc/berry/store /etc/greetd \
+           /etc/berry/foot /etc/berry/wallpaper /etc/berry/profiles /etc/berry/gtk4 \
+           /etc/berry/store /etc/greetd \
            /usr/local/bin /usr/local/libexec \
            /usr/share/polkit-1/actions /usr/share/plymouth/themes/berry \
-           /usr/share/themes/BerryDark/openbox-3
+           /usr/share/themes/BerryDark/openbox-3 \
+           /usr/share/icons/hicolor/scalable/apps \
+           /usr/share/applications
 
 cp -r "${REPO_ROOT}/os/labwc/"* /etc/berry/labwc/
+chmod 0755 /etc/berry/labwc/autostart
 cp "${REPO_ROOT}/os/labwc/themerc" /usr/share/themes/BerryDark/openbox-3/themerc
 cp -r "${REPO_ROOT}/os/waybar/"* /etc/berry/waybar/
 cp -r "${REPO_ROOT}/os/fuzzel/"* /etc/berry/fuzzel/
 cp -r "${REPO_ROOT}/os/mako/"* /etc/berry/mako/
+cp -r "${REPO_ROOT}/os/foot/"* /etc/berry/foot/
+cp -r "${REPO_ROOT}/os/wallpaper/"* /etc/berry/wallpaper/
 cp -r "${REPO_ROOT}/os/profiles/"* /etc/berry/profiles/
 cp -r "${REPO_ROOT}/os/theme/gtk4/"* /etc/berry/gtk4/
 cp "${REPO_ROOT}/apps/berry-store/catalog/apps.json" /etc/berry/store/apps.json
 cp -r "${REPO_ROOT}/os/plymouth/berry/"* /usr/share/plymouth/themes/berry/
+cp -r "${REPO_ROOT}/os/icons/"*.svg /usr/share/icons/hicolor/scalable/apps/
+cp -r "${REPO_ROOT}/os/applications/"*.desktop /usr/share/applications/
+
+gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
+update-desktop-database /usr/share/applications 2>/dev/null || true
+
 install -m 0644 "${REPO_ROOT}/os/greetd/config.toml" /etc/greetd/config.toml
 AGREETY_BIN="$(command -v agreety || echo /usr/sbin/agreety)"
 sed -i "s|/usr/sbin/agreety|${AGREETY_BIN}|g" /etc/greetd/config.toml
 
-# Boot straight into Berry for the installing user (no TTY1 login fight)
 if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
     cat <<EOF > /etc/greetd/config.toml
 [terminal]
@@ -50,9 +60,21 @@ user = "${SUDO_USER}"
 command = "${AGREETY_BIN} --cmd /usr/local/bin/berry-session"
 user = "_greetd"
 EOF
+    # Ensure user belongs to standard Raspberry Pi hardware & seat groups
+    for grp in video render input audio plugdev netdev gpio i2c spi dialout; do
+        if getent group "$grp" >/dev/null 2>&1; then
+            usermod -aG "$grp" "${SUDO_USER}" 2>/dev/null || true
+        fi
+    done
+
+    # Trigger clean v0.2 config refresh on next login
+    USER_HOME="$(getent passwd "${SUDO_USER}" | cut -d: -f6)"
+    if [ -n "$USER_HOME" ] && [ -d "$USER_HOME/.config/berry" ]; then
+        rm -f "$USER_HOME/.config/berry/.config-version"
+    fi
 fi
 
-echo "[3/5] Installing session launcher and hardened hardware services..."
+echo "[3/6] Installing session launcher and hardened PolicyKit hardware helper..."
 install -m 0755 "${REPO_ROOT}/os/session/berry-session" /usr/local/bin/berry-session
 install -m 0755 "${REPO_ROOT}/os/services/berry-autoscale.py" /usr/local/bin/berry-autoscale.py
 install -m 0755 "${REPO_ROOT}/os/services/berry-perf-profile.sh" /usr/local/bin/berry-perf-profile.sh
@@ -60,13 +82,16 @@ install -m 0755 "${REPO_ROOT}/os/services/berry-hw-helper" /usr/local/libexec/be
 install -m 0644 "${REPO_ROOT}/apps/berry-settings/polkit/com.ontaic.berry.hardware.policy" \
     /usr/share/polkit-1/actions/com.ontaic.berry.hardware.policy
 
-echo "[4/5] Installing Berry apps (berry-settings, berry-firstboot, berry-store)..."
+echo "[4/6] Installing Berry v0.2 apps (berry-settings, berry-power, berry-firstboot, berry-store)..."
 pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps --force-reinstall \
     "${REPO_ROOT}/apps/berry-settings" \
     "${REPO_ROOT}/apps/berry-firstboot" \
     "${REPO_ROOT}/apps/berry-store"
 
-echo "[5/5] Enabling greetd, NetworkManager, and Plymouth boot theme..."
+echo "[5/6] Configuring Flathub repository for Berry App Store..."
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || true
+
+echo "[6/6] Enabling graphical boot (greetd on VT7), NetworkManager, and Plymouth splash..."
 for dm in lightdm gdm3 sddm; do
     systemctl disable "${dm}.service" 2>/dev/null || true
 done
@@ -75,4 +100,4 @@ systemctl set-default graphical.target
 systemctl enable NetworkManager.service 2>/dev/null || true
 plymouth-set-default-theme -R berry || true
 
-echo "Done. Reboot your Raspberry Pi to enter Berry by Ontaic."
+echo "Berry by Ontaic v0.2 installed cleanly. Run 'sudo reboot' to launch the new desktop."

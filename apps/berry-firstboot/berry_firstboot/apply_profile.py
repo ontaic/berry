@@ -1,22 +1,31 @@
-"""Apply a Berry persona profile (Beginner / Desktop / Maker) and reload the shell."""
+"""Apply a Berry persona profile (Beginner / Desktop / Maker) and hot-swap the Waybar + Dock layout."""
 
 from __future__ import annotations
 
 import json
+import os
+import shutil
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
 SYSTEM_PROFILES_DIR = Path("/etc/berry/profiles")
 LOCAL_PROFILES_DIR = Path(__file__).resolve().parents[3] / "os" / "profiles"
+
+SYSTEM_WAYBAR_DIR = Path("/etc/berry/waybar")
+LOCAL_WAYBAR_DIR = Path(__file__).resolve().parents[3] / "os" / "waybar"
+
 USER_BERRY_DIR = Path.home() / ".config" / "berry"
-USER_WAYBAR_CFG = Path.home() / ".config" / "waybar" / "config.jsonc"
+USER_WAYBAR_DIR = Path.home() / ".config" / "waybar"
 
 
 def _resolve_profiles_dir() -> Path:
-    if SYSTEM_PROFILES_DIR.exists():
-        return SYSTEM_PROFILES_DIR
-    return LOCAL_PROFILES_DIR
+    return SYSTEM_PROFILES_DIR if SYSTEM_PROFILES_DIR.exists() else LOCAL_PROFILES_DIR
+
+
+def _resolve_waybar_dir() -> Path:
+    return SYSTEM_WAYBAR_DIR if SYSTEM_WAYBAR_DIR.exists() else LOCAL_WAYBAR_DIR
 
 
 def load_persona(persona_id: str) -> dict[str, Any]:
@@ -37,36 +46,50 @@ def get_active_persona() -> str:
     return "desktop"
 
 
-def _sync_waybar_height(panel_height: int) -> None:
-    if not USER_WAYBAR_CFG.exists():
-        return
-    try:
-        cfg = json.loads(USER_WAYBAR_CFG.read_text(encoding="utf-8"))
-        cfg["height"] = int(panel_height)
-        USER_WAYBAR_CFG.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
-    except (OSError, ValueError):
-        return
+def _swap_waybar_template(persona_id: str) -> Path:
+    wb_src_dir = _resolve_waybar_dir()
+    template_map = {
+        "beginner": "config-beginner.jsonc",
+        "desktop": "config.jsonc",
+        "maker": "config-maker.jsonc",
+    }
+    src = wb_src_dir / template_map[persona_id]
+    USER_WAYBAR_DIR.mkdir(parents=True, exist_ok=True)
+    dst = USER_WAYBAR_DIR / "config.jsonc"
+    if src.exists():
+        shutil.copyfile(src, dst)
+    style_src = wb_src_dir / "style.css"
+    style_dst = USER_WAYBAR_DIR / "style.css"
+    if style_src.exists() and not style_dst.exists():
+        shutil.copyfile(style_src, style_dst)
+    return dst
 
 
-def _apply_live_desktop_settings(profile: dict[str, Any]) -> None:
-    ui = profile.get("ui", {})
-    panel_height = int(ui.get("panelHeight", 34))
-    _sync_waybar_height(panel_height)
+def _apply_live_desktop_settings(persona_id: str, profile: dict[str, Any]) -> None:
+    cfg_path = _swap_waybar_template(persona_id)
+    style_path = USER_WAYBAR_DIR / "style.css"
 
-    animations = ui.get("animations", "auto")
+    animations = profile.get("ui", {}).get("animations", "auto")
     if animations == "off":
         subprocess.run(
             ["gsettings", "set", "org.gnome.desktop.interface", "enable-animations", "false"],
             check=False,
         )
-    elif animations == "on":
+    else:
         subprocess.run(
             ["gsettings", "set", "org.gnome.desktop.interface", "enable-animations", "true"],
             check=False,
         )
 
-    # Reload Waybar cleanly if running
-    subprocess.run(["pkill", "-SIGUSR2", "waybar"], check=False)
+    if os.environ.get("WAYLAND_DISPLAY"):
+        subprocess.run(["pkill", "-x", "waybar"], check=False)
+        time.sleep(0.15)
+        subprocess.Popen(
+            ["waybar", "-c", str(cfg_path), "-s", str(style_path)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
 
 
 def apply_persona(persona_id: str, reload_shell: bool = True) -> dict[str, Any]:
@@ -79,7 +102,7 @@ def apply_persona(persona_id: str, reload_shell: bool = True) -> dict[str, Any]:
     )
     if reload_shell:
         try:
-            _apply_live_desktop_settings(profile)
-        except FileNotFoundError:
+            _apply_live_desktop_settings(persona_id, profile)
+        except OSError:
             pass
     return profile

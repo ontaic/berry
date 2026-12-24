@@ -1,72 +1,148 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "apps": [
+    {
+      "id": "firefox-esr",
+      "name": "Firefox ESR",
+      "summary": "Fast, privacy-focused web browser compiled natively for ARM64 Wayland.",
+      "category": "internet",
+      "source": { "backend": "apt", "ref": "firefox-esr" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "limited", "zero2w": "unsupported" },
+      "screenshots": []
+    },
     {
       "id": "vscodium",
       "name": "VSCodium",
-      "summary": "Open-source code editor without telemetry—preconfigured for Python, C++, and Rust on ARM.",
+      "summary": "Community build of VS Code without Microsoft telemetry. Great for Python, Rust, and C/C++.",
       "category": "development",
-      "source": {
-        "backend": "flatpak",
-        "ref": "com.vscodium.codium"
-      },
-      "compatibility": {
-        "pi5": "optimal",
-        "pi4": "good",
-        "pi3": "limited",
-        "zero2w": "unsupported"
-      },
+      "source": { "backend": "flatpak", "ref": "com.vscodium.codium" },
+      "compatibility": { "pi5": "optimal", "pi4": "good", "pi3": "limited", "zero2w": "unsupported" },
+      "screenshots": []
+    },
+    {
+      "id": "geany",
+      "name": "Geany",
+      "summary": "Featherweight GTK IDE that opens instantly even on 512MB-1GB Raspberry Pi boards.",
+      "category": "development",
+      "source": { "backend": "apt", "ref": "geany" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "optimal", "zero2w": "optimal" },
       "screenshots": []
     },
     {
       "id": "thonny",
       "name": "Thonny Python IDE",
-      "summary": "Beginner-friendly Python editor with built-in MicroPython support for Pico and microcontrollers.",
+      "summary": "Clean Python editor with one-click MicroPython flashing for Raspberry Pi Pico.",
       "category": "education",
-      "source": {
-        "backend": "apt",
-        "ref": "thonny"
-      },
-      "compatibility": {
-        "pi5": "optimal",
-        "pi4": "optimal",
-        "pi3": "good",
-        "zero2w": "good"
-      },
+      "source": { "backend": "apt", "ref": "thonny" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "good", "zero2w": "good" },
       "screenshots": []
     },
     {
       "id": "kicad",
       "name": "KiCad",
-      "summary": "Full open-source schematic capture and PCB layout suite for electronics makers.",
+      "summary": "Schematic capture, PCB layout, and 3D board viewer for custom HATs and electronics.",
       "category": "maker",
-      "source": {
-        "backend": "apt",
-        "ref": "kicad"
-      },
-      "compatibility": {
-        "pi5": "optimal",
-        "pi4": "good",
-        "pi3": "limited",
-        "zero2w": "unsupported"
-      },
+      "source": { "backend": "apt", "ref": "kicad" },
+      "compatibility": { "pi5": "optimal", "pi4": "good", "pi3": "limited", "zero2w": "unsupported" },
+      "screenshots": []
+    },
+    {
+      "id": "pulseview",
+      "name": "Sigrok PulseView",
+      "summary": "Logic analyzer, oscilloscope, and protocol decoder GUI for I2C, SPI, and UART debugging.",
+      "category": "maker",
+      "source": { "backend": "apt", "ref": "pulseview" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "good", "zero2w": "limited" },
+      "screenshots": []
+    },
+    {
+      "id": "minicom",
+      "name": "Minicom Serial Console",
+      "summary": "Reliable serial terminal for debugging UART devices, microcontrollers, and routers.",
+      "category": "maker",
+      "source": { "backend": "apt", "ref": "minicom" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "optimal", "zero2w": "optimal" },
+      "screenshots": []
+    },
+    {
+      "id": "rpi-imager",
+      "name": "Raspberry Pi Imager",
+      "summary": "Flash microSD cards and USB drives directly from your Pi.",
+      "category": "utilities",
+      "source": { "backend": "apt", "ref": "rpi-imager" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "good", "zero2w": "good" },
+      "screenshots": []
+    },
+    {
+      "id": "btop",
+      "name": "btop++ System Monitor",
+      "summary": "Live terminal dashboard for per-core CPU frequency, temperature, RAM, disk, and network I/O.",
+      "category": "utilities",
+      "source": { "backend": "apt", "ref": "btop" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "optimal", "zero2w": "optimal" },
+      "screenshots": []
+    },
+    {
+      "id": "gparted",
+      "name": "GParted Partition Editor",
+      "summary": "Resize, format, and inspect SD cards, NVMe SSDs, and USB drives safely.",
+      "category": "utilities",
+      "source": { "backend": "apt", "ref": "gparted" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "good", "zero2w": "good" },
+      "screenshots": []
+    },
+    {
+      "id": "syncthing",
+      "name": "Syncthing",
+      "summary": "Private peer-to-peer folder sync across your Pi, PC, and phone without a cloud account.",
+      "category": "internet",
+      "source": { "backend": "apt", "ref": "syncthing" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "optimal", "zero2w": "good" },
       "screenshots": []
     },
     {
       "id": "mpv",
       "name": "mpv Media Player",
-      "summary": "Hardware-accelerated, ultra-lightweight video player tuned for Wayland.",
+      "summary": "Minimal, hardware-accelerated Wayland video player with low CPU overhead.",
       "category": "media",
-      "source": {
-        "backend": "apt",
-        "ref": "mpv"
-      },
-      "compatibility": {
-        "pi5": "optimal",
-        "pi4": "optimal",
-        "pi3": "good",
-        "zero2w": "good"
-      },
+      "source": { "backend": "apt", "ref": "mpv" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "good", "zero2w": "good" },
+      "screenshots": []
+    },
+    {
+      "id": "vlc",
+      "name": "VLC Media Player",
+      "summary": "Plays local video, network streams, RTSP cameras, and audio playlists.",
+      "category": "media",
+      "source": { "backend": "apt", "ref": "vlc" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "good", "zero2w": "limited" },
+      "screenshots": []
+    },
+    {
+      "id": "gimp",
+      "name": "GIMP Image Editor",
+      "summary": "Full-featured photo retouching, icon design, and raster graphics editor.",
+      "category": "media",
+      "source": { "backend": "apt", "ref": "gimp" },
+      "compatibility": { "pi5": "optimal", "pi4": "good", "pi3": "limited", "zero2w": "unsupported" },
+      "screenshots": []
+    },
+    {
+      "id": "libreoffice",
+      "name": "LibreOffice Suite",
+      "summary": "Writer, Calc spreadsheets, and Impress presentations compatible with Office files.",
+      "category": "utilities",
+      "source": { "backend": "apt", "ref": "libreoffice" },
+      "compatibility": { "pi5": "optimal", "pi4": "good", "pi3": "limited", "zero2w": "unsupported" },
+      "screenshots": []
+    },
+    {
+      "id": "filezilla",
+      "name": "FileZilla",
+      "summary": "Visual SFTP and FTP client for transferring files between servers and SBCs.",
+      "category": "internet",
+      "source": { "backend": "apt", "ref": "filezilla" },
+      "compatibility": { "pi5": "optimal", "pi4": "optimal", "pi3": "good", "zero2w": "limited" },
       "screenshots": []
     }
   ]

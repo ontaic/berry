@@ -1,19 +1,53 @@
 #!/bin/sh
-# Berry by Ontaic — labwc session autostart
-# Edit ~/.config/labwc/autostart freely to customize your startup apps.
+# Berry by Ontaic — labwc session autostart (v0.2)
+# Edit ~/.config/labwc/autostart to add your own startup apps, or manage them in Berry Settings -> Display & Kiosk.
 
+# 1. Start D-Bus activation environment for Wayland portals & Polkit
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=wlroots 2>/dev/null || true
+
+# 2. Start graphical PolicyKit authentication agent (required for pkexec hardware toggles & App Store installs)
+for agent in \
+    /usr/lib/aarch64-linux-gnu/polkit-gnome/polkit-gnome-authentication-agent-1 \
+    /usr/lib/arm-linux-gnueabihf/polkit-gnome/polkit-gnome-authentication-agent-1 \
+    /usr/lib/x86_64-linux-gnu/polkit-gnome/polkit-gnome-authentication-agent-1 \
+    /usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 \
+    /usr/libexec/polkit-gnome-authentication-agent-1 \
+    /usr/bin/lxpolkit; do
+    if [ -x "$agent" ]; then
+        "$agent" &
+        break
+    fi
+done
+
+# 3. Apply board performance tier & persistent display scaling/rotation
 /usr/local/bin/berry-perf-profile.sh &
 /usr/local/bin/berry-autoscale.py &
 
-swaybg -c '#0B0C0F' &
+# 4. Wallpaper
+if [ -f "$HOME/.config/berry/wallpaper.png" ]; then
+    swaybg -m fill -i "$HOME/.config/berry/wallpaper.png" &
+elif [ -f /etc/berry/wallpaper/berry-wallpaper.png ]; then
+    swaybg -m fill -i /etc/berry/wallpaper/berry-wallpaper.png &
+else
+    swaybg -c '#0B0C0F' &
+fi
+
+# 5. Notifications
 mako &
 
+# 6. Top panel + bottom dock (via Waybar)
 WAYBAR_CFG="$HOME/.config/waybar/config.jsonc"
 WAYBAR_CSS="$HOME/.config/waybar/style.css"
 [ -f "$WAYBAR_CFG" ] || WAYBAR_CFG="/etc/berry/waybar/config.jsonc"
 [ -f "$WAYBAR_CSS" ] || WAYBAR_CSS="/etc/berry/waybar/style.css"
 waybar -c "$WAYBAR_CFG" -s "$WAYBAR_CSS" &
 
+# 7. User custom autostart / Kiosk script if configured in Berry Settings
+if [ -x "$HOME/.config/berry/user-autostart.sh" ]; then
+    "$HOME/.config/berry/user-autostart.sh" &
+fi
+
+# 8. First-Boot Workspace Mode wizard on initial login
 if [ ! -f "$HOME/.config/berry/persona" ]; then
     berry-firstboot &
 fi

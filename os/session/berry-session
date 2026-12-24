@@ -1,8 +1,10 @@
 #!/bin/sh
-# Berry by Ontaic — Wayland desktop session launcher
-# Copies starter configs into ~/.config/ on first run so users can edit anything.
+# Berry by Ontaic v0.2 — Wayland desktop session launcher
+# Automatically migrates outdated v0.1 configs while preserving v0.2 user edits.
 
 set -eu
+
+CONFIG_VERSION="0.2.0"
 
 export XDG_CURRENT_DESKTOP="labwc:wlroots"
 export XDG_SESSION_TYPE="wayland"
@@ -10,25 +12,72 @@ export MOZ_ENABLE_WAYLAND=1
 export QT_QPA_PLATFORM="wayland;xcb"
 export GTK_THEME="Adwaita:dark"
 
-# Ensure user-editable config directories exist
 mkdir -p "$HOME/.config/labwc" \
          "$HOME/.config/waybar" \
          "$HOME/.config/fuzzel" \
          "$HOME/.config/mako" \
+         "$HOME/.config/foot" \
          "$HOME/.config/gtk-4.0" \
          "$HOME/.config/berry"
 
-# Seed defaults without overwriting user edits
-[ -f "$HOME/.config/labwc/rc.xml" ] || cp /etc/berry/labwc/rc.xml "$HOME/.config/labwc/rc.xml"
-[ -f "$HOME/.config/labwc/autostart" ] || cp /etc/berry/labwc/autostart "$HOME/.config/labwc/autostart"
-[ -f "$HOME/.config/waybar/config.jsonc" ] || cp /etc/berry/waybar/config.jsonc "$HOME/.config/waybar/config.jsonc"
-[ -f "$HOME/.config/waybar/style.css" ] || cp /etc/berry/waybar/style.css "$HOME/.config/waybar/style.css"
-[ -f "$HOME/.config/fuzzel/fuzzel.ini" ] || cp /etc/berry/fuzzel/fuzzel.ini "$HOME/.config/fuzzel/fuzzel.ini"
-[ -f "$HOME/.config/mako/config" ] || cp /etc/berry/mako/config "$HOME/.config/mako/config"
-[ -f "$HOME/.config/gtk-4.0/gtk.css" ] || cp /etc/berry/gtk4/berry-dark.css "$HOME/.config/gtk-4.0/gtk.css"
+VER_FILE="$HOME/.config/berry/.config-version"
+CURRENT_VER=""
+if [ -f "$VER_FILE" ]; then
+    CURRENT_VER="$(cat "$VER_FILE" 2>/dev/null || true)"
+fi
 
-# Unified dark icon pack & dark preference
+sync_default() {
+    SRC="$1"
+    DST="$2"
+    if [ ! -f "$SRC" ]; then
+        return 0
+    fi
+    if [ "$CURRENT_VER" != "$CONFIG_VERSION" ] || [ ! -f "$DST" ]; then
+        cp "$SRC" "$DST"
+    fi
+}
+
+# Back up old v0.1 configs once before migrating to v0.2
+if [ -n "$CURRENT_VER" ] && [ "$CURRENT_VER" != "$CONFIG_VERSION" ]; then
+    BACKUP_DIR="$HOME/.config/berry/backup-${CURRENT_VER}"
+    mkdir -p "$BACKUP_DIR"
+    cp -r "$HOME/.config/labwc" "$HOME/.config/waybar" "$BACKUP_DIR/" 2>/dev/null || true
+elif [ -z "$CURRENT_VER" ] && [ -f "$HOME/.config/labwc/rc.xml" ]; then
+    BACKUP_DIR="$HOME/.config/berry/backup-0.1.0"
+    mkdir -p "$BACKUP_DIR"
+    cp -r "$HOME/.config/labwc" "$HOME/.config/waybar" "$BACKUP_DIR/" 2>/dev/null || true
+fi
+
+sync_default /etc/berry/labwc/rc.xml "$HOME/.config/labwc/rc.xml"
+sync_default /etc/berry/labwc/menu.xml "$HOME/.config/labwc/menu.xml"
+sync_default /etc/berry/labwc/autostart "$HOME/.config/labwc/autostart"
+chmod +x "$HOME/.config/labwc/autostart" 2>/dev/null || true
+
+# Sync active persona's Waybar layout on version upgrade
+ACTIVE_PERSONA="$(cat "$HOME/.config/berry/persona" 2>/dev/null || echo desktop)"
+case "$ACTIVE_PERSONA" in
+    beginner) WAYBAR_TEMPLATE="/etc/berry/waybar/config-beginner.jsonc" ;;
+    maker)    WAYBAR_TEMPLATE="/etc/berry/waybar/config-maker.jsonc" ;;
+    *)        WAYBAR_TEMPLATE="/etc/berry/waybar/config.jsonc" ;;
+esac
+sync_default "$WAYBAR_TEMPLATE" "$HOME/.config/waybar/config.jsonc"
+sync_default /etc/berry/waybar/style.css "$HOME/.config/waybar/style.css"
+sync_default /etc/berry/fuzzel/fuzzel.ini "$HOME/.config/fuzzel/fuzzel.ini"
+sync_default /etc/berry/mako/config "$HOME/.config/mako/config"
+sync_default /etc/berry/foot/foot.ini "$HOME/.config/foot/foot.ini"
+sync_default /etc/berry/gtk4/berry-dark.css "$HOME/.config/gtk-4.0/gtk.css"
+
+printf '%s\n' "$CONFIG_VERSION" > "$VER_FILE"
+
 gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita-dark' 2>/dev/null || true
 gsettings set org.gnome.desktop.interface icon-theme 'Papirus-Dark' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface font-name 'Inter 10' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrains Mono 10' 2>/dev/null || true
+
+# Launch labwc under a D-Bus user session if one isn't active yet
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+    exec dbus-run-session -- labwc > "$HOME/.config/berry/labwc.log" 2>&1
+fi
 
 exec labwc > "$HOME/.config/berry/labwc.log" 2>&1

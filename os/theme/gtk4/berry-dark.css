@@ -1,19 +1,24 @@
-/* Berry by Ontaic — GTK4 / libadwaita native dark overrides */
+/* Berry by Ontaic v0.2 — GTK4 / libadwaita Dark Design System */
 
-@define-color window_bg_color #12141A;
+@define-color window_bg_color #111319;
 @define-color window_fg_color #F4F5F7;
-@define-color view_bg_color #0B0C0F;
+@define-color view_bg_color #0D0F14;
 @define-color view_fg_color #F4F5F7;
-@define-color headerbar_bg_color #12141A;
+@define-color headerbar_bg_color #111319;
 @define-color headerbar_fg_color #F4F5F7;
-@define-color headerbar_border_color #262A36;
-@define-color card_bg_color #1A1D26;
+@define-color headerbar_border_color #242938;
+@define-color sidebar_bg_color #0E1016;
+@define-color sidebar_fg_color #E5E7EB;
+@define-color sidebar_backdrop_color #0E1016;
+@define-color card_bg_color #181B24;
 @define-color card_fg_color #F4F5F7;
-@define-color popover_bg_color #1A1D26;
+@define-color popover_bg_color #181B24;
 @define-color popover_fg_color #F4F5F7;
+@define-color dialog_bg_color #151821;
+@define-color dialog_fg_color #F4F5F7;
 @define-color accent_bg_color #FF2E63;
-@define-color accent_fg_color #F4F5F7;
-@define-color accent_color #FF4D7A;
+@define-color accent_fg_color #FFFFFF;
+@define-color accent_color #FF5C85;
 @define-color success_color #22C55E;
 @define-color warning_color #F59E0B;
 @define-color error_color #EF4444;
@@ -23,37 +28,147 @@ window {
   color: @window_fg_color;
 }
 
+.berry-hero-tile {
+  background-color: #171A23;
+  border: 1px solid #262C3C;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
 .berry-card {
-  background-color: @card_bg_color;
-  border: 1px solid #262A36;
-  border-radius: 10px;
+  background-color: #171A23;
+  border: 1px solid #262C3C;
+  border-radius: 12px;
   padding: 16px;
+}
+
+.berry-card-active {
+  background-color: #1B1E2B;
+  border: 1.5px solid #FF2E63;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.berry-metric-value {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: #F4F5F7;
+}
+
+.berry-metric-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #9CA3B5;
 }
 
 .berry-mono {
   font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
 }
 
-.berry-badge-ok {
+/* Physical 40-pin GPIO board widget */
+.berry-pcb {
+  background-color: #0E131A;
+  border: 1.5px solid #283244;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.gpio-pin-btn {
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 600;
+  background-color: #171B26;
+  border: 1px solid #262C3D;
+}
+
+.gpio-pin-btn:hover {
+  border-color: #F4F5F7;
+}
+
+.gpio-power-5v {
+  background-color: rgba(239, 68, 68, 0.20);
+  border-color: rgba(239, 68, 68, 0.55);
+  color: #FCA5A5;
+}
+
+.gpio-power-3v3 {
+  background-color: rgba(245, 158, 11, 0.20);
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #FCD34D;
+}
+
+.gpio-ground {
+  background-color: rgba(75, 85, 99, 0.30);
+  border-color: #4B5563;
+  color: #9CA3B5;
+}
+
+.gpio-i2c {
+  background-color: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.50);
+  color: #7DD3FC;
+}
+
+.gpio-spi {
+  background-color: rgba(168, 85, 247, 0.18);
+  border-color: rgba(168, 85, 247, 0.50);
+  color: #D8B4FE;
+}
+
+.gpio-uart {
+  background-color: rgba(20, 184, 166, 0.18);
+  border-color: rgba(20, 184, 166, 0.50);
+  color: #5EEAD4;
+}
+
+.gpio-pwm {
+  background-color: rgba(255, 46, 99, 0.18);
+  border-color: rgba(255, 46, 99, 0.50);
+  color: #FDA4AF;
+}
+
+.gpio-general {
   background-color: rgba(34, 197, 94, 0.16);
-  color: #22C55E;
-  border-radius: 999px;
-  padding: 2px 10px;
-  font-weight: 600;
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #86EFAC;
 }
 
-.berry-badge-warn {
-  background-color: rgba(245, 158, 11, 0.16);
-  color: #F59E0B;
+/* Status & Compatibility Pills */
+.berry-pill-optimal {
+  background-color: rgba(34, 197, 94, 0.18);
+  color: #4ADE80;
   border-radius: 999px;
-  padding: 2px 10px;
-  font-weight: 600;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
 }
 
-.berry-badge-danger {
-  background-color: rgba(239, 68, 68, 0.16);
-  color: #EF4444;
+.berry-pill-good {
+  background-color: rgba(56, 189, 248, 0.18);
+  color: #7DD3FC;
   border-radius: 999px;
-  padding: 2px 10px;
-  font-weight: 600;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.berry-pill-limited {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #FBBF24;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.berry-pill-unsupported {
+  background-color: rgba(239, 68, 68, 0.18);
+  color: #F87171;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
 }

@@ -1,11 +1,11 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "berry-firstboot"
-version = "0.1.0"
-description = "First-Boot Persona Picker for Berry by Ontaic"
+version = "0.2.0"
+description = "First-Boot Workspace Mode Wizard for Berry by Ontaic"
 requires-python = ">=3.11"
 
 [project.scripts]

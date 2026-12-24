@@ -1,47 +1,97 @@
 <?xml version="1.0"?>
 <labwc_config>
   <core>
-    <decoration>server</decoration>
-    <gap>6</gap>
+    <decoration>client</decoration>
+    <gap>8</gap>
     <adaptiveSync>no</adaptiveSync>
+    <autoEnableOutputs>yes</autoEnableOutputs>
   </core>
 
   <theme>
     <name>BerryDark</name>
     <cornerRadius>10</cornerRadius>
     <font name="Inter" size="10" />
-    <dropShadows>no</dropShadows>
+    <keepBorder>yes</keepBorder>
   </theme>
+
+  <snapping>
+    <range>16</range>
+    <topMaximize>yes</topMaximize>
+  </snapping>
 
   <focus>
     <followMouse>no</followMouse>
     <raiseOnFocus>yes</raiseOnFocus>
   </focus>
 
+  <libinput>
+    <device category="default">
+      <naturalScroll>no</naturalScroll>
+      <tap>yes</tap>
+      <accelSpeed>0.0</accelSpeed>
+    </device>
+  </libinput>
+
   <keyboard>
     <default />
     <keybind key="W-Return">
       <action name="Execute" command="foot" />
     </keybind>
-    <keybind key="W-Space">
+    <keybind key="W-space">
       <action name="Execute" command="fuzzel" />
     </keybind>
-    <keybind key="W-Comma">
+    <keybind key="W-d">
+      <action name="Execute" command="fuzzel" />
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute" command="thunar" />
+    </keybind>
+    <keybind key="W-b">
+      <action name="Execute" command="chromium" />
+    </keybind>
+    <keybind key="W-comma">
       <action name="Execute" command="berry-settings" />
     </keybind>
+    <keybind key="W-s">
+      <action name="Execute" command="berry-store" />
+    </keybind>
+    <keybind key="W-Escape">
+      <action name="Execute" command="berry-power" />
+    </keybind>
     <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <keybind key="A-F4">
       <action name="Close" />
     </keybind>
     <keybind key="W-f">
       <action name="ToggleMaximize" />
     </keybind>
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ +5%" />
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ -5%" />
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="pactl set-sink-mute @DEFAULT_SINK@ toggle" />
+    </keybind>
   </keyboard>
+
+  <mouse>
+    <default />
+    <context name="Root">
+      <mousebind button="Right" action="Press">
+        <action name="ShowMenu" menu="root-menu" />
+      </mousebind>
+    </context>
+  </mouse>
 
   <windowRules>
     <windowRule identifier="com.ontaic.berry.firstboot">
       <action name="Center" />
     </windowRule>
-    <windowRule identifier="com.ontaic.berry.settings">
+    <windowRule identifier="com.ontaic.berry.power">
       <action name="Center" />
     </windowRule>
   </windowRules>

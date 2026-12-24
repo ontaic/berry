@@ -1,4 +1,4 @@
-# Berry by Ontaic — minimal Wayland + labwc + GTK4/libadwaita base packages
+# Berry by Ontaic v0.2 — Debian Bookworm ARM64 Wayland desktop stack
 labwc
 greetd
 waybar
@@ -6,14 +6,28 @@ fuzzel
 mako-notifier
 swaybg
 foot
+thunar
+chromium
 wlr-randr
 kanshi
 wayvnc
 plymouth
+plymouth-themes
 flatpak
 polkitd
+policykit-1-gnome
+dbus-user-session
 network-manager
+pulseaudio-utils
+wl-clipboard
+grim
+slurp
+wtype
 papirus-icon-theme
+adwaita-icon-theme
+fonts-inter
+fonts-jetbrains-mono
+fonts-font-awesome
 python3
 python3-gi
 python3-pip
@@ -21,6 +35,4 @@ python3-setuptools
 python3-wheel
 gir1.2-gtk-4.0
 gir1.2-adw-1
-fonts-inter
-fonts-jetbrains-mono
 gpiod

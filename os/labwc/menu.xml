@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu>
+  <menu id="root-menu" label="Berry">
+    <item label="App Launcher">
+      <action name="Execute" command="fuzzel" />
+    </item>
+    <item label="Terminal">
+      <action name="Execute" command="foot" />
+    </item>
+    <item label="Files">
+      <action name="Execute" command="thunar" />
+    </item>
+    <item label="Web Browser">
+      <action name="Execute" command="chromium" />
+    </item>
+    <separator />
+    <item label="Berry App Store">
+      <action name="Execute" command="berry-store" />
+    </item>
+    <item label="Settings &amp; Hardware Hub">
+      <action name="Execute" command="berry-settings" />
+    </item>
+    <item label="40-Pin GPIO Viewer">
+      <action name="Execute" command="berry-settings --page gpio" />
+    </item>
+    <item label="Display &amp; Scaling">
+      <action name="Execute" command="berry-settings --page display" />
+    </item>
+    <item label="Switch Workspace Mode">
+      <action name="Execute" command="berry-settings --page persona" />
+    </item>
+    <separator />
+    <item label="Power &amp; Session...">
+      <action name="Execute" command="berry-power" />
+    </item>
+  </menu>
+</openbox_menu>

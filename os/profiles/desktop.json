@@ -1,19 +1,21 @@
 {
   "id": "desktop",
   "name": "Desktop",
-  "tagline": "Balanced daily-driver layout with full Settings, Hardware Hub, and App Store.",
+  "tagline": "Sleek 34px top bar + 52px floating dock with full Hardware Hub and App Store.",
   "guardrails": {
     "hideAdvancedHardwareToggles": false,
     "confirmSystemChanges": false
   },
   "ui": {
     "panelHeight": 34,
+    "dockHeight": 52,
     "fontScale": 1.0,
     "animations": "auto",
     "showDock": true
   },
   "pinnedApps": [
     "chromium",
+    "thunar",
     "foot",
     "berry-store",
     "berry-settings"

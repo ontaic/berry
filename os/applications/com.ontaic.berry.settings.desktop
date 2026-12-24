@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Berry Settings
+GenericName=Settings & Hardware Hub
+Comment=Configure display, Wi-Fi, audio, workspace mode, hardware buses, and 40-pin GPIO
+Exec=berry-settings
+Icon=com.ontaic.berry.settings
+Terminal=false
+Categories=Settings;System;HardwareSettings;
+Keywords=gpio;i2c;spi;ssh;vnc;wifi;display;scale;temp;berry;
+StartupNotify=true
