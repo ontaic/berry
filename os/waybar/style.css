@@ -1,163 +1,131 @@
-/* Berry by Ontaic v0.2 — Top System Bar + Floating Bottom Dock */
+/* Berry 32px Top Status Bar — Flat, Sharp 0px Geometry, Tabular Mono Telemetry */
 
 * {
-  font-family: "Inter", "FontAwesome", "Cantarell", sans-serif;
-  font-size: 13px;
-  font-weight: 500;
+  box-shadow: none;
+  text-shadow: none;
+  background-image: none;
+  border-radius: 0px;
   border: none;
-  border-radius: 0;
   min-height: 0;
+  transition-duration: 0ms;
 }
 
-/* Top Bar */
-window#waybar.topbar {
-  background-color: rgba(11, 12, 15, 0.94);
-  color: #F4F5F7;
-  border-bottom: 1px solid #222633;
-}
-
-/* Floating Bottom Dock */
-window#waybar.dock {
-  background-color: transparent;
-}
-
-window#waybar.dock > box {
-  background-color: rgba(18, 20, 27, 0.95);
-  border: 1px solid #2D3345;
-  border-radius: 16px;
-  padding: 4px 12px;
-}
-
-#custom-menu {
-  background-color: #1A1D26;
-  color: #F4F5F7;
-  border: 1px solid #2B3040;
-  border-radius: 8px;
-  margin: 4px 2px 4px 8px;
-  padding: 0 12px;
-  font-weight: 600;
-}
-
-#custom-menu:hover {
-  background-color: #FF2E63;
-  border-color: #FF2E63;
-  color: #FFFFFF;
-}
-
-#custom-mode {
-  background-color: rgba(255, 46, 99, 0.14);
-  color: #FF6B8E;
-  border: 1px solid rgba(255, 46, 99, 0.35);
-  border-radius: 999px;
-  margin: 5px 4px;
-  padding: 0 10px;
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-#clock {
-  color: #F4F5F7;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-#cpu,
-#memory,
-#custom-hw,
-#network,
-#pulseaudio,
-#tray {
-  background-color: #151821;
-  color: #C7CDD9;
-  border: 1px solid #242938;
-  border-radius: 8px;
-  margin: 4px 2px;
-  padding: 0 10px;
-}
-
-#cpu,
-#memory,
-#custom-hw {
-  font-family: "JetBrains Mono", "FontAwesome", monospace;
+window#waybar {
+  background-color: #181818;
+  color: #F1F1F1;
+  border-bottom: 1px solid #262626;
+  font-family: "Manrope", "Inter", "Cantarell", sans-serif;
   font-size: 12px;
-  color: #F4F5F7;
 }
 
-#custom-hw:hover,
-#network:hover,
-#pulseaudio:hover {
-  background-color: #1E2330;
-  border-color: #384057;
-  color: #FFFFFF;
+#custom-launcher {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #F1F1F1;
+  background-color: #181818;
+  border-right: 1px solid #262626;
+  padding: 0 10px;
 }
 
-#custom-power {
-  background-color: #1A1D26;
-  color: #F4F5F7;
-  border: 1px solid #2B3040;
-  border-radius: 8px;
-  margin: 4px 8px 4px 3px;
+#custom-launcher:hover {
+  background-color: #222222;
+  color: #FF3600;
+}
+
+#custom-ws1,
+#custom-ws2,
+#custom-ws3,
+#custom-ws4 {
+  font-family: "JetBrains Mono", monospace;
+  font-feature-settings: "tnum" 1;
+  font-size: 12px;
+  color: #9A9A9A;
+  background-color: #181818;
+  border-right: 1px solid #262626;
   padding: 0 11px;
 }
 
-#custom-power:hover {
-  background-color: #EF4444;
-  border-color: #EF4444;
-  color: #FFFFFF;
+#custom-ws1:hover,
+#custom-ws2:hover,
+#custom-ws3:hover,
+#custom-ws4:hover {
+  background-color: #222222;
+  color: #F1F1F1;
 }
 
-/* Dock Pinned Launchers */
-#custom-dock-apps,
-#custom-dock-browser,
-#custom-dock-files,
-#custom-dock-term,
-#custom-dock-store,
-#custom-dock-settings {
-  background-color: #1B1F2B;
-  color: #E5E7EB;
-  border: 1px solid #2A3042;
-  border-radius: 11px;
-  margin: 4px 3px;
-  padding: 0 13px;
-  font-size: 17px;
+#custom-ws1.active,
+#custom-ws2.active,
+#custom-ws3.active,
+#custom-ws4.active {
+  background-color: #222222;
+  color: #F1F1F1;
+  font-weight: 700;
+  border-bottom: 2px solid #FF3600;
 }
 
-#custom-dock-apps:hover,
-#custom-dock-browser:hover,
-#custom-dock-files:hover,
-#custom-dock-term:hover,
-#custom-dock-store:hover,
-#custom-dock-settings:hover {
-  background-color: #262C3D;
-  border-color: #FF2E63;
-  color: #FFFFFF;
-}
-
-#custom-dock-store {
-  color: #FF6B8E;
-}
-
-#custom-dock-sep {
-  color: #343B4F;
-  padding: 0 4px;
-  font-size: 18px;
-}
-
-/* Running Window Icons in Dock / Bar */
 #taskbar button {
   background-color: transparent;
-  color: #9CA3B5;
-  border-radius: 10px;
-  margin: 4px 2px;
-  padding: 0 9px;
+  color: #555555;
+  padding: 0 10px;
+  border-right: 1px solid #202020;
+  font-size: 12px;
 }
 
 #taskbar button:hover {
-  background-color: #232838;
+  background-color: #222222;
+  color: #9A9A9A;
 }
 
 #taskbar button.active {
-  background-color: #232838;
-  color: #F4F5F7;
-  border-bottom: 2px solid #FF2E63;
+  background-color: #222222;
+  color: #F1F1F1;
+  border-bottom: 2px solid #525252;
+}
+
+#custom-cpu_temp,
+#custom-ram,
+#custom-net,
+#custom-bat,
+#custom-osk,
+#clock {
+  font-family: "JetBrains Mono", monospace;
+  font-feature-settings: "tnum" 1;
+  font-size: 11.5px;
+  color: #F1F1F1;
+  background-color: #181818;
+  border-left: 1px solid #262626;
+  padding: 0 9px;
+}
+
+#custom-cpu_temp:hover,
+#custom-ram:hover,
+#custom-net:hover,
+#custom-osk:hover,
+#clock:hover {
+  background-color: #222222;
+}
+
+#custom-cpu_temp.ok { color: #F1F1F1; }
+#custom-cpu_temp.warning { color: #EAB308; background-color: #221D0E; }
+#custom-cpu_temp.critical { color: #EF4444; background-color: #261212; font-weight: 700; }
+
+#custom-ram { color: #9A9A9A; }
+#custom-net.ok { color: #22C55E; }
+#custom-net.muted { color: #555555; }
+#custom-bat.hidden { padding: 0; border: none; min-width: 0; }
+
+#custom-osk {
+  color: #9A9A9A;
+  font-weight: 600;
+}
+
+#custom-osk:hover {
+  color: #FF3600;
+}
+
+#clock {
+  font-weight: 700;
+  color: #F1F1F1;
+  padding: 0 11px;
 }

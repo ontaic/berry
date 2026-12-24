@@ -1,5 +1,5 @@
 #!/bin/bash -e
-# Install Berry v0.2 configs, wallpaper, icons, desktop launchers, services, greetd, and GTK4 apps
+# Install Berry v1.0 Industrial Desktop configs, telemetry daemons, icons, and pure-GTK4 apps
 
 BERRY_SRC="${BERRY_REPO_ROOT:-/berry-src}"
 
@@ -39,6 +39,9 @@ install -m 0644 "${BERRY_SRC}/os/greetd/config.toml" "${ROOTFS_DIR}/etc/greetd/c
 
 install -m 0755 "${BERRY_SRC}/os/session/berry-session" "${ROOTFS_DIR}/usr/local/bin/berry-session"
 install -m 0755 "${BERRY_SRC}/os/services/berry-autoscale.py" "${ROOTFS_DIR}/usr/local/bin/berry-autoscale.py"
+install -m 0755 "${BERRY_SRC}/os/services/berry-telemetry.py" "${ROOTFS_DIR}/usr/local/bin/berry-telemetry.py"
+install -m 0755 "${BERRY_SRC}/os/services/berry-ws.sh" "${ROOTFS_DIR}/usr/local/bin/berry-ws.sh"
+install -m 0755 "${BERRY_SRC}/os/services/berry-osk-toggle.sh" "${ROOTFS_DIR}/usr/local/bin/berry-osk-toggle.sh"
 install -m 0755 "${BERRY_SRC}/os/services/berry-perf-profile.sh" "${ROOTFS_DIR}/usr/local/bin/berry-perf-profile.sh"
 install -m 0755 "${BERRY_SRC}/os/services/berry-hw-helper" "${ROOTFS_DIR}/usr/local/libexec/berry-hw-helper"
 install -m 0644 "${BERRY_SRC}/apps/berry-settings/polkit/com.ontaic.berry.hardware.policy" \
@@ -47,6 +50,11 @@ install -m 0644 "${BERRY_SRC}/apps/berry-settings/polkit/com.ontaic.berry.hardwa
 rm -rf "${ROOTFS_DIR}/opt/berry-apps"
 cp -r "${BERRY_SRC}/apps" "${ROOTFS_DIR}/opt/berry-apps"
 on_chroot << 'EOF'
+for opt_pkg in wvkbd fonts-manrope; do
+    if apt-cache show "$opt_pkg" >/dev/null 2>&1; then
+        apt-get install -y "$opt_pkg" || true
+    fi
+done
 pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps /opt/berry-apps/berry-settings
 pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps /opt/berry-apps/berry-firstboot
 pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps /opt/berry-apps/berry-store

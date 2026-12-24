@@ -1,4 +1,4 @@
-"""Shared GTK4 / libadwaita dark stylesheet loader for Berry apps (Bookworm compatible)."""
+"""Pure GTK4 flat industrial stylesheet loader (zero libadwaita dependency)."""
 
 from __future__ import annotations
 
@@ -14,13 +14,15 @@ def apply_berry_theme() -> None:
 
     gi.require_version("Gdk", "4.0")
     gi.require_version("Gtk", "4.0")
-    gi.require_version("Adw", "1")
-    from gi.repository import Adw, Gdk, Gtk
+    from gi.repository import Gdk, Gtk
 
-    Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+    settings = Gtk.Settings.get_default()
+    if settings is not None:
+        settings.props.gtk_application_prefer_dark_theme = True
+        settings.props.gtk_enable_animations = False
 
     css_path = None
-    for candidate in (SYSTEM_CSS, USER_CSS, REPO_CSS):
+    for candidate in (REPO_CSS, SYSTEM_CSS, USER_CSS):
         if candidate.exists():
             css_path = candidate
             break
@@ -32,5 +34,5 @@ def apply_berry_theme() -> None:
         Gtk.StyleContext.add_provider_for_display(
             display,
             provider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+            Gtk.STYLE_PROVIDER_PRIORITY_USER,
         )

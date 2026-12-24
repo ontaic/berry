@@ -1,4 +1,9 @@
-"""Berry Settings & Hardware Hub v0.2 — Debian Bookworm GTK 4.8 + libadwaita 1.2 native UI."""
+"""Pi Hardware & System Control (raspi-config GUI replacement).
+
+- Pure GTK4, 1024x600-optimized high-density industrial layout.
+- Fixed 180px #181818 left sidebar + scrollable #121212 right panel.
+- Tabs: Interfaces | GPIO Monitor | Display & Power | Network
+"""
 
 from __future__ import annotations
 
@@ -8,31 +13,32 @@ import sys
 import threading
 from typing import Callable
 
-from berry_settings.gpio import HEADER_40_PIN, HeaderPin, read_live_gpio_states
+from berry_settings.drawer import _get_brightness_pct, _set_brightness_pct
+from berry_settings.gpio import HEADER_40_PIN, HeaderPin, PinLiveState, read_live_gpio_states
 from berry_settings.hardware import (
     WifiNetwork,
+    apply_dhcp_auto,
     apply_display_config,
+    apply_static_ip,
     connect_wifi,
-    get_audio_volume,
     get_hardware_snapshot,
     list_wayland_outputs,
-    read_ip_summary,
     read_kiosk_url,
+    read_network_diagnostics,
+    read_undervoltage_log,
     read_wifi_networks,
     save_kiosk_url,
-    set_audio_volume,
+    set_fan_threshold,
     set_interface,
-    update_labwc_input,
 )
 from berry_settings.theme import apply_berry_theme
 
 
-def _run_gtk_app(initial_page: str) -> int:
+def _run_gtk_settings(initial_page: str) -> int:
     import gi
 
     gi.require_version("Gtk", "4.0")
-    gi.require_version("Adw", "1")
-    from gi.repository import Adw, GLib, Gtk
+    from gi.repository import GLib, Gtk
 
     def run_bg(task: Callable[[], object], on_done: Callable[[object], None]) -> None:
         def _worker() -> None:
@@ -41,689 +47,579 @@ def _run_gtk_app(initial_page: str) -> int:
 
         threading.Thread(target=_worker, daemon=True).start()
 
-    class BerrySettingsWindow(Adw.ApplicationWindow):
-        def __init__(self, app: Adw.Application, start_page: str) -> None:
-            super().__init__(application=app, title="Berry Settings")
-            self.set_default_size(1040, 680)
+    class HardwareControlWindow(Gtk.ApplicationWindow):
+        def __init__(self, app: Gtk.Application, start_page: str) -> None:
+            super().__init__(application=app, title="Hardware & System Control")
+            self.set_default_size(880, 530)
 
-            root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-
-            # Proper edge-to-edge top HeaderBar with real Close/Maximize/Minimize window controls
-            header = Adw.HeaderBar()
-            header.set_show_end_title_buttons(True)
-            power_btn = Gtk.Button(label="Power")
-            power_btn.connect("clicked", lambda _: subprocess.Popen(["berry-power"]))
-            header.pack_end(power_btn)
-            root.append(header)
-
-            self.toast_overlay = Adw.ToastOverlay()
-            self.toast_overlay.set_vexpand(True)
+            outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
 
             body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+            body.set_hexpand(True)
             body.set_vexpand(True)
 
-            # Left Sidebar (Search + 6 pages) — 100% compatible with libadwaita 1.2 (Bookworm)
-            sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            sidebar.set_size_request(235, -1)
-            sidebar.set_margin_top(14)
-            sidebar.set_margin_bottom(14)
-            sidebar.set_margin_start(12)
-            sidebar.set_margin_end(12)
+            # 1. Fixed 180px Sidebar (#181818)
+            sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            sidebar.set_size_request(180, -1)
+            sidebar.add_css_class("berry-sidebar")
 
-            self.search_entry = Gtk.SearchEntry(placeholder_text="Filter settings...")
-            sidebar.append(self.search_entry)
+            brand = Gtk.Label(label="SYSTEM CONTROL", xalign=0)
+            brand.add_css_class("section-header")
+            brand.set_margin_top(10)
+            brand.set_margin_bottom(10)
+            brand.set_margin_start(12)
+            sidebar.append(brand)
+            sidebar.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
 
-            self.nav_list = Gtk.ListBox()
-            self.nav_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
-            self.nav_list.add_css_class("navigation-sidebar")
-
-            pages_meta = [
-                ("hardware", "Hardware Hub", "cpu temp ram power undervoltage ssh vnc i2c spi pcie w1 uart"),
-                ("gpio", "40-Pin GPIO Board", "gpio pinout header 3v3 5v gnd sda scl mosi miso pwm pinctrl"),
-                ("display", "Display & Kiosk", "screen resolution scale rotation touch 7-inch 4k kiosk autostart"),
-                ("network", "Network & Wi-Fi", "wifi wireless ssid password ethernet ip nmcli"),
-                ("persona", "Workspace Mode", "beginner desktop maker dock bar layout persona"),
-                ("audio", "Audio & Input", "volume sound speaker mute mouse touchpad natural scroll speed"),
+            self.nav_buttons: dict[str, Gtk.Button] = {}
+            tabs = [
+                ("interfaces", "INTERFACES"),
+                ("gpio", "GPIO MONITOR"),
+                ("display", "DISPLAY & POWER"),
+                ("network", "NETWORK"),
             ]
-            self.nav_rows: list[tuple[Gtk.ListBoxRow, str, str]] = []
-            for pid, title, kw in pages_meta:
-                row = Gtk.ListBoxRow()
-                row.set_name(pid)
-                lbl = Gtk.Label(label=title, xalign=0)
-                lbl.set_margin_top(10)
-                lbl.set_margin_bottom(10)
-                lbl.set_margin_start(12)
-                lbl.set_margin_end(8)
-                row.set_child(lbl)
-                self.nav_list.append(row)
-                self.nav_rows.append((row, title.lower(), kw))
+            for pid, label in tabs:
+                btn = Gtk.Button()
+                lbl = Gtk.Label(label=label, xalign=0)
+                lbl.add_css_class("mono")
+                btn.set_child(lbl)
+                btn.add_css_class("nav-btn")
+                btn.connect("clicked", lambda _b, p=pid: self._switch_page(p))
+                sidebar.append(btn)
+                self.nav_buttons[pid] = btn
 
-            sidebar.append(self.nav_list)
+            spacer = Gtk.Box()
+            spacer.set_vexpand(True)
+            sidebar.append(spacer)
+
+            # Compact live board telemetry footer inside sidebar
+            snap = get_hardware_snapshot()
+            self.sb_telemetry = Gtk.Label(
+                label=self._fmt_sidebar_stats(snap),
+                xalign=0,
+            )
+            self.sb_telemetry.add_css_class("mono")
+            self.sb_telemetry.add_css_class("text-secondary")
+            self.sb_telemetry.set_margin_start(10)
+            self.sb_telemetry.set_margin_end(8)
+            self.sb_telemetry.set_margin_bottom(10)
+            sidebar.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+            sidebar.append(self.sb_telemetry)
+
             body.append(sidebar)
-            body.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
 
-            # Right Content Stack
-            self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+            # 2. Scrollable Right Panel + Bottom 26px Status Strip
+            right_col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            right_col.set_hexpand(True)
+            right_col.set_vexpand(True)
+
+            self.stack = Gtk.Stack()
             self.stack.set_hexpand(True)
             self.stack.set_vexpand(True)
+            self.stack.add_named(self._build_interfaces_tab(), "interfaces")
+            self.stack.add_named(self._build_gpio_tab(), "gpio")
+            self.stack.add_named(self._build_display_power_tab(), "display")
+            self.stack.add_named(self._build_network_tab(), "network")
+            right_col.append(self.stack)
 
-            self.stack.add_named(self._build_hardware_page(), "hardware")
-            self.stack.add_named(self._build_gpio_page(), "gpio")
-            self.stack.add_named(self._build_display_page(), "display")
-            self.stack.add_named(self._build_network_page(), "network")
-            self.stack.add_named(self._build_persona_page(), "persona")
-            self.stack.add_named(self._build_audio_input_page(), "audio")
+            right_col.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
+            status_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            status_bar.add_css_class("berry-topbar")
+            status_bar.set_size_request(-1, 26)
+            self.status_lbl = Gtk.Label(label=f"READY  |  {snap.board_model}  |  KERNEL {snap.kernel}", xalign=0)
+            self.status_lbl.add_css_class("mono")
+            self.status_lbl.add_css_class("text-secondary")
+            self.status_lbl.set_margin_start(10)
+            status_bar.append(self.status_lbl)
+            right_col.append(status_bar)
 
-            body.append(self.stack)
-            self.toast_overlay.set_child(body)
-            root.append(self.toast_overlay)
-            self.set_content(root)
+            body.append(right_col)
+            outer.append(body)
+            self.set_child(outer)
 
-            self.nav_list.connect("row-selected", self._on_nav_selected)
-            self.search_entry.connect("search-changed", self._on_search_changed)
+            alias = {"hardware": "interfaces"}.get(start_page, start_page)
+            self._switch_page(alias if alias in self.nav_buttons else "interfaces")
+            GLib.timeout_add_seconds(3, self._tick_telemetry)
 
-            self._select_page(start_page if start_page in {p[0] for p in pages_meta} else "hardware")
-            GLib.timeout_add_seconds(3, self._refresh_telemetry)
+        def _fmt_sidebar_stats(self, snap: object) -> str:
+            s = snap  # type: ignore[assignment]
+            t = f"{s.cpu_temp_c:.1f}°C" if s.cpu_temp_c is not None else "--°C"
+            return f"CPU : {t}\nRAM : {s.ram_used_mb}/{s.ram_total_mb}M\nUP  : {s.uptime_str}"
 
-        def _toast(self, message: str) -> None:
-            self.toast_overlay.add_toast(Adw.Toast.new(message))
+        def _set_status(self, msg: str) -> None:
+            self.status_lbl.set_label(msg)
 
-        def _select_page(self, page_id: str) -> None:
-            for row, _, _ in self.nav_rows:
-                if row.get_name() == page_id:
-                    self.nav_list.select_row(row)
-                    self.stack.set_visible_child_name(page_id)
-                    return
+        def _switch_page(self, page_id: str) -> None:
+            self.stack.set_visible_child_name(page_id)
+            for pid, btn in self.nav_buttons.items():
+                btn.remove_css_class("nav-btn")
+                btn.remove_css_class("nav-btn-active")
+                btn.add_css_class("nav-btn-active" if pid == page_id else "nav-btn")
 
-        def _on_nav_selected(self, _: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
-            if row is not None:
-                self.stack.set_visible_child_name(row.get_name())
-
-        def _on_search_changed(self, entry: Gtk.SearchEntry) -> None:
-            q = entry.get_text().strip().lower()
-            first_match: Gtk.ListBoxRow | None = None
-            for row, label, kw in self.nav_rows:
-                vis = (not q) or (q in label) or (q in kw)
-                row.set_visible(vis)
-                if vis and first_match is None:
-                    first_match = row
-            if q and first_match is not None:
-                self.nav_list.select_row(first_match)
-                self.stack.set_visible_child_name(first_match.get_name())
-
-        def _scroll_page(self, box: Gtk.Box, max_width: int = 820) -> Gtk.Widget:
-            clamp = Adw.Clamp(maximum_size=max_width)
-            clamp.set_child(box)
+        def _scroll(self, child: Gtk.Widget) -> Gtk.Widget:
             sc = Gtk.ScrolledWindow()
             sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            sc.set_child(clamp)
+            sc.set_child(child)
             return sc
 
-        def _make_page_box(self) -> Gtk.Box:
-            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=20)
-            b.set_margin_top(22)
-            b.set_margin_bottom(28)
-            b.set_margin_start(24)
-            b.set_margin_end(24)
+        def _panel_box(self) -> Gtk.Box:
+            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            b.set_margin_top(12)
+            b.set_margin_bottom(14)
+            b.set_margin_start(14)
+            b.set_margin_end(14)
             return b
 
-        def _make_switch_row(
-            self,
-            title: str,
-            subtitle: str,
-            active: bool,
-            on_toggle: Callable[[Gtk.Switch, bool], None],
-        ) -> tuple[Adw.ActionRow, Gtk.Switch]:
-            row = Adw.ActionRow(title=title, subtitle=subtitle)
-            sw = Gtk.Switch(valign=Gtk.Align.CENTER)
-            sw.set_active(active)
-            guard = {"busy": False}
-
-            def _changed(widget: Gtk.Switch, _pspec: object) -> None:
-                if guard["busy"]:
-                    return
-                on_toggle(widget, widget.get_active())
-
-            sw._berry_guard = guard  # type: ignore[attr-defined]
-            sw.connect("notify::active", _changed)
-            row.add_suffix(sw)
-            row.set_activatable_widget(sw)
-            return (row, sw)
-
-        # --- Page 1: Hardware Hub ---
-        def _build_hardware_page(self) -> Gtk.Widget:
-            box = self._make_page_box()
+        # --- TAB 1: INTERFACES ---
+        def _build_interfaces_tab(self) -> Gtk.Widget:
+            box = self._panel_box()
             snap = get_hardware_snapshot()
 
-            # 4-Tile Hero Dashboard
-            grid = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True)
+            hdr = Gtk.Label(label="HARDWARE BUSES & REMOTE INTERFACES", xalign=0)
+            hdr.add_css_class("section-header")
+            box.append(hdr)
 
-            def _tile(label: str, val: str, sub: str) -> tuple[Gtk.Box, Gtk.Label, Gtk.Label]:
-                card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-                card.add_css_class("berry-hero-tile")
-                l1 = Gtk.Label(label=label, xalign=0)
-                l1.add_css_class("berry-metric-label")
-                l2 = Gtk.Label(label=val, xalign=0)
-                l2.add_css_class("berry-metric-value")
-                l3 = Gtk.Label(label=sub, xalign=0, ellipsize=3)
-                l3.add_css_class("dim-label")
-                card.append(l1)
-                card.append(l2)
-                card.append(l3)
-                return (card, l2, l3)
-
-            temp_str = f"{snap.cpu_temp_c:.1f} °C" if snap.cpu_temp_c is not None else "-- °C"
-            t_card, self.lbl_temp_val, self.lbl_temp_sub = _tile(
-                "CPU TEMPERATURE", temp_str, "Passive / Fan nominal"
-            )
-            ram_str = f"{snap.ram_used_mb} MB" if snap.ram_total_mb else "-- MB"
-            r_card, self.lbl_ram_val, self.lbl_ram_sub = _tile(
-                "MEMORY IN USE", ram_str, f"of {snap.ram_total_mb} MB total"
-            )
-            pwr_val = "5.0V OK"
-            pwr_sub = "No throttling events"
-            if snap.throttle and snap.throttle.undervoltage_now:
-                pwr_val = "LOW VOLT"
-                pwr_sub = "Check USB-C power brick!"
-            elif snap.throttle and snap.throttle.throttled_now:
-                pwr_val = "THROTTLED"
-                pwr_sub = "CPU thermal cap active"
-            p_card, self.lbl_pwr_val, self.lbl_pwr_sub = _tile("POWER RAIL", pwr_val, pwr_sub)
-            b_card, _, self.lbl_up_sub = _tile(
-                "BOARD & UPTIME", snap.board_key.upper(), f"Kernel {snap.kernel} • Up {snap.uptime_str}"
-            )
-
-            grid.attach(t_card, 0, 0, 1, 1)
-            grid.attach(r_card, 1, 0, 1, 1)
-            grid.attach(p_card, 0, 1, 1, 1)
-            grid.attach(b_card, 1, 1, 1, 1)
-            box.append(grid)
-
-            board_banner = Adw.PreferencesGroup(
-                title=snap.board_model,
-                description="Toggle Raspberry Pi buses and remote services directly. Root authentication is handled via PolicyKit.",
-            )
-            ifaces = [
-                ("ssh", "SSH Server", "Encrypted terminal access on port 22"),
-                ("vnc", "Wayland VNC Server (wayvnc)", "Remote desktop streaming for headless setups"),
-                ("i2c", "I2C Bus (SDA1 / SCL1)", "OLED displays, RTC modules, and environmental sensors"),
-                ("spi", "SPI Bus (MOSI / MISO / SCLK)", "High-speed e-Paper, TFT displays, and ADCs"),
-                ("w1", "1-Wire Bus (GPIO 4)", "DS18B20 temperature probes via dtoverlay=w1-gpio"),
-                ("uart", "Serial UART (TXD / RXD)", "Hardware UART console/serial on GPIO 14 & 15"),
-                ("pcie", "PCIe External Lane", "NVMe M.2 HAT+ and PCIe peripherals (Raspberry Pi 5)"),
+            specs = [
+                ("ssh", "SSH", "OpenSSH daemon (port 22)", "systemd: ssh.service"),
+                ("vnc", "VNC", "Wayland remote desktop (wayvnc)", "systemd: wayvnc.service"),
+                ("spi", "SPI", "Hardware SPI0/SPI1 bus", "config.txt: dtparam=spi=on"),
+                ("i2c", "I2C", "Hardware I2C1 bus (GPIO 2/3)", "config.txt: dtparam=i2c_arm=on"),
+                ("uart", "Serial / UART", "GPIO 14/15 hardware serial", "config.txt: enable_uart=1"),
+                ("w1", "1-Wire", "Dallas 1-Wire probe bus (GPIO 4)", "config.txt: dtoverlay=w1-gpio"),
+                ("pcie", "PCIe Lane", "External PCIe Gen2/NVMe (Pi 5)", "config.txt: dtparam=pciex1=on"),
             ]
-            for key, title, sub in ifaces:
-                def _handle_toggle(sw: Gtk.Switch, desired: bool, k: str = key) -> None:
-                    sw.set_sensitive(False)
 
-                    def _done(result: object) -> None:
-                        ok, msg = result  # type: ignore[misc]
-                        sw.set_sensitive(True)
-                        if not ok:
-                            sw._berry_guard["busy"] = True  # type: ignore[attr-defined]
-                            sw.set_active(not desired)
-                            sw._berry_guard["busy"] = False  # type: ignore[attr-defined]
-                        self._toast(str(msg))
+            table = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            table.add_css_class("surface-block")
+
+            for key, title, desc, param in specs:
+                row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                row.add_css_class("row-line")
+
+                meta = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+                meta.set_hexpand(True)
+                t_lbl = Gtk.Label(label=f"{title}  —  {desc}", xalign=0)
+                p_lbl = Gtk.Label(label=param, xalign=0)
+                p_lbl.add_css_class("mono")
+                p_lbl.add_css_class("text-muted")
+                meta.append(t_lbl)
+                meta.append(p_lbl)
+                row.append(meta)
+
+                is_on = snap.interfaces.get(key, False)
+                btn = Gtk.Button(label="ON" if is_on else "OFF")
+                btn.set_size_request(72, 32)
+                btn.add_css_class("state-on" if is_on else "state-off")
+
+                def _toggle(b: Gtk.Button, k: str = key) -> None:
+                    desired = (b.get_label() or "OFF") == "OFF"
+                    b.set_sensitive(False)
+                    self._set_status(f"APPLYING {k.upper()} -> {'ON' if desired else 'OFF'}...")
+
+                    def _done(res: object) -> None:
+                        ok, msg = res  # type: ignore[misc]
+                        final = desired if ok else (not desired)
+                        b.set_label("ON" if final else "OFF")
+                        b.remove_css_class("state-on")
+                        b.remove_css_class("state-off")
+                        b.add_css_class("state-on" if final else "state-off")
+                        b.set_sensitive(True)
+                        self._set_status(str(msg))
 
                     run_bg(lambda: set_interface(k, desired), _done)
 
-                row, _ = self._make_switch_row(title, sub, snap.interfaces.get(key, False), _handle_toggle)
-                board_banner.add(row)
+                btn.connect("clicked", _toggle)
+                row.append(btn)
+                table.append(row)
 
-            box.append(board_banner)
-            return self._scroll_page(box)
+            box.append(table)
+            return self._scroll(box)
 
-        # --- Page 2: Physical 40-Pin GPIO Board & Pin Inspector ---
-        def _build_gpio_page(self) -> Gtk.Widget:
-            outer = self._make_page_box()
+        # --- TAB 2: GPIO MONITOR (Compact 40-pin physical diagram + live HIGH/LOW & IN/OUT/PWM) ---
+        def _build_gpio_tab(self) -> Gtk.Widget:
+            box = self._panel_box()
 
-            top_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            heading_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            heading_box.set_hexpand(True)
-            t_lbl = Gtk.Label(label="Interactive 40-Pin GPIO Header", xalign=0)
-            t_lbl.add_css_class("title-3")
-            s_lbl = Gtk.Label(
-                label="Click any pin on the physical 2x20 header to inspect its electrical limits and live pinctrl state.",
-                xalign=0,
-            )
-            s_lbl.add_css_class("dim-label")
-            heading_box.append(t_lbl)
-            heading_box.append(s_lbl)
-            top_bar.append(heading_box)
+            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            hdr = Gtk.Label(label="40-PIN PHYSICAL HEADER  (3.3V LOGIC ONLY)", xalign=0)
+            hdr.add_css_class("section-header")
+            hdr.set_hexpand(True)
+            top.append(hdr)
 
-            refresh_btn = Gtk.Button(label="Refresh Live Pins", valign=Gtk.Align.CENTER)
-            top_bar.append(refresh_btn)
-            outer.append(top_bar)
+            refresh_btn = Gtk.Button(label="POLL PINS")
+            refresh_btn.add_css_class("mono")
+            top.append(refresh_btn)
+            box.append(top)
 
-            split_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
-
-            # Left: Physical 2x20 PCB header
-            pcb_frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            pcb_frame.add_css_class("berry-pcb")
-            pcb_grid = Gtk.Grid(column_spacing=10, row_spacing=5, column_homogeneous=True)
-
-            self.live_gpio: dict[int, str] = read_live_gpio_states()
-
-            # Right: Inspector Card
-            inspector = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-            inspector.add_css_class("berry-card")
-            inspector.set_size_request(270, -1)
-            inspector.set_valign(Gtk.Align.START)
-
-            self.insp_title = Gtk.Label(label="Select a Pin", xalign=0)
-            self.insp_title.add_css_class("title-3")
-            self.insp_meta = Gtk.Label(label="Click any pad on the 40-pin header.", xalign=0, wrap=True)
-            self.insp_meta.add_css_class("berry-mono")
-            self.insp_state = Gtk.Label(label="Live state: --", xalign=0, wrap=True)
-            self.insp_state.add_css_class("berry-mono")
-            self.insp_notes = Gtk.Label(
-                label="Warning: All Raspberry Pi GPIO pins use 3.3V logic. Connecting 5V directly to a GPIO pin will permanently damage the SoC.",
+            # Selected Pin Inspector Strip (dense mono bar at top so full 20-row header fits underneath)
+            self.pin_inspector = Gtk.Label(
+                label="PIN 03 | GPIO 2 (SDA1) | I2C1 Data (fixed 1.8k pull-up to 3.3V).",
                 xalign=0,
                 wrap=True,
             )
-            self.insp_notes.add_css_class("dim-label")
+            self.pin_inspector.add_css_class("mono")
+            self.pin_inspector.add_css_class("surface-elevated")
+            box.append(self.pin_inspector)
 
-            inspector.append(self.insp_title)
-            inspector.append(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL))
-            inspector.append(self.insp_meta)
-            inspector.append(self.insp_state)
-            inspector.append(self.insp_notes)
+            self.live_gpio: dict[int, PinLiveState] = read_live_gpio_states()
+            self.pin_buttons: list[tuple[Gtk.Button, HeaderPin, bool]] = []
 
-            def _inspect(pin: HeaderPin) -> None:
-                self.insp_title.set_label(f"Pin {pin.physical} — {pin.label}")
-                bcm_txt = f"BCM GPIO {pin.bcm}" if pin.bcm is not None else "Power / Ground Rail"
-                self.insp_meta.set_label(f"Header Pin: {pin.physical}\nSoC Line:   {bcm_txt}\nFunction:   {pin.kind.upper()}")
-                if pin.bcm is not None and pin.bcm in self.live_gpio:
-                    self.insp_state.set_label(f"Live pinctrl:\n{self.live_gpio[pin.bcm]}")
-                elif pin.bcm is not None:
-                    self.insp_state.set_label("Live pinctrl: unavailable on host")
-                else:
-                    self.insp_state.set_label("Fixed power/ground rail (not switchable)")
-                self.insp_notes.set_label(pin.notes)
+            board = Gtk.Grid(column_spacing=6, row_spacing=2, column_homogeneous=True)
+            board.add_css_class("gpio-board")
 
             for idx in range(0, len(HEADER_40_PIN), 2):
-                left_pin = HEADER_40_PIN[idx]
-                right_pin = HEADER_40_PIN[idx + 1]
+                lp = HEADER_40_PIN[idx]
+                rp = HEADER_40_PIN[idx + 1]
                 r = idx // 2
 
-                b_left = Gtk.Button(label=f"{left_pin.label}  [{left_pin.physical:02d}]")
-                b_left.add_css_class("gpio-pin-btn")
-                b_left.add_css_class(left_pin.css_class)
-                b_left.connect("clicked", lambda _, p=left_pin: _inspect(p))
+                for col, pin, is_left in ((0, lp, True), (1, rp, False)):
+                    btn = Gtk.Button(label=self._format_pin_cell(pin, is_left))
+                    btn.add_css_class("gpio-cell")
+                    btn.add_css_class(pin.css_class)
+                    btn.connect("clicked", lambda _b, p=pin: self._inspect_pin(p))
+                    board.attach(btn, col, r, 1, 1)
+                    self.pin_buttons.append((btn, pin, is_left))
 
-                b_right = Gtk.Button(label=f"[{right_pin.physical:02d}]  {right_pin.label}")
-                b_right.add_css_class("gpio-pin-btn")
-                b_right.add_css_class(right_pin.css_class)
-                b_right.connect("clicked", lambda _, p=right_pin: _inspect(p))
+            def _poll(_: Gtk.Button) -> None:
+                def _apply(states: object) -> None:
+                    self.live_gpio = states  # type: ignore[assignment]
+                    for b, p, left in self.pin_buttons:
+                        b.set_label(self._format_pin_cell(p, left))
+                    self._set_status(f"GPIO POLL OK: {len(self.live_gpio)} SOC LINES READ")
 
-                pcb_grid.attach(b_left, 0, r, 1, 1)
-                pcb_grid.attach(b_right, 1, r, 1, 1)
+                run_bg(read_live_gpio_states, _apply)
 
-            def _do_refresh(_: Gtk.Button) -> None:
-                run_bg(
-                    read_live_gpio_states,
-                    lambda states: (
-                        setattr(self, "live_gpio", states),
-                        self._toast(f"Read live state for {len(states)} GPIO lines"),
-                    ),
-                )
+            refresh_btn.connect("clicked", _poll)
+            box.append(board)
+            return self._scroll(box)
 
-            refresh_btn.connect("clicked", _do_refresh)
-            _inspect(HEADER_40_PIN[2])  # Pre-select Pin 3 (GPIO2 SDA1)
+        def _format_pin_cell(self, pin: HeaderPin, is_left: bool) -> str:
+            if pin.bcm is None:
+                state_txt = "RAIL"
+            elif pin.bcm in self.live_gpio:
+                st = self.live_gpio[pin.bcm]
+                state_txt = f"{st.mode:<3s} {st.level:<4s}"
+            else:
+                state_txt = f"BCM{pin.bcm:02d}   "
 
-            pcb_frame.append(pcb_grid)
-            pcb_frame.set_hexpand(True)
-            split_row.append(pcb_frame)
-            split_row.append(inspector)
-            outer.append(split_row)
+            if is_left:
+                return f"{pin.physical:02d} | {pin.short:<5s} | {state_txt}"
+            return f"{state_txt} | {pin.short:<5s} | {pin.physical:02d}"
 
-            return self._scroll_page(outer, max_width=920)
+        def _inspect_pin(self, pin: HeaderPin) -> None:
+            st = self.live_gpio.get(pin.bcm) if pin.bcm is not None else None
+            live_str = f"MODE={st.mode} LEVEL={st.level} ({st.raw})" if st else "FIXED RAIL / HOST SIM"
+            self.pin_inspector.set_label(f"PIN {pin.physical:02d} | {pin.label} | {live_str}\n{pin.notes}")
 
-        # --- Page 3: Display, Rotation & Kiosk ---
-        def _build_display_page(self) -> Gtk.Widget:
-            box = self._make_page_box()
-
-            disp_group = Adw.PreferencesGroup(
-                title="Display Scaling & Touchscreen Rotation",
-                description="Settings persist in ~/.config/berry/displays.json across reboots.",
-            )
+        # --- TAB 3: DISPLAY & POWER ---
+        def _build_display_power_tab(self) -> Gtk.Widget:
+            box = self._panel_box()
 
             outputs = list_wayland_outputs()
-            out_names = [o["name"] for o in outputs if o.get("name")] or ["HDMI-A-1"]
+            out_name = outputs[0]["name"] if (outputs and outputs[0].get("name")) else "HDMI-A-1"
 
-            out_row = Adw.ActionRow(title="Target Display", subtitle="Connected Wayland output")
-            out_dd = Gtk.DropDown.new_from_strings(out_names)
-            out_dd.set_valign(Gtk.Align.CENTER)
-            out_row.add_suffix(out_dd)
-            disp_group.add(out_row)
+            # Rotation & Scale block
+            disp_blk = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            disp_blk.add_css_class("surface-block")
 
-            scales = ["100% (1080p Desktop)", "125% (5\"-7\" Touchscreen)", "150% (QHD / HiDPI)", "200% (4K UHD)"]
-            scale_vals = [1.0, 1.25, 1.5, 2.0]
-            scale_row = Adw.ActionRow(title="UI Scale Factor", subtitle="Sharp fractional Wayland scaling")
-            scale_dd = Gtk.DropDown.new_from_strings(scales)
-            scale_dd.set_valign(Gtk.Align.CENTER)
-            scale_row.add_suffix(scale_dd)
-            disp_group.add(scale_row)
+            d_hdr = Gtk.Label(label=f"DISPLAY GEOMETRY  ({out_name})", xalign=0)
+            d_hdr.add_css_class("section-header")
+            disp_blk.append(d_hdr)
 
-            rots = ["Normal (Landscape)", "90° Clockwise", "180° Inverted (Touchscreen Flip)", "270° Counter-Clockwise"]
-            rot_vals = ["normal", "90", "180", "270"]
-            rot_row = Adw.ActionRow(title="Orientation", subtitle="Rotates both screen output and touch matrix")
-            rot_dd = Gtk.DropDown.new_from_strings(rots)
-            rot_dd.set_valign(Gtk.Align.CENTER)
-            rot_row.add_suffix(rot_dd)
-            disp_group.add(rot_row)
+            self.sel_scale = 1.0
+            self.sel_rot = "normal"
 
-            apply_row = Adw.ActionRow(
-                title="Apply Display Settings",
-                subtitle="Or reset to automatic EDID/DPI detection",
+            rot_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            rot_lbl = Gtk.Label(label="ROTATION :", xalign=0)
+            rot_lbl.add_css_class("mono")
+            rot_lbl.set_size_request(100, -1)
+            rot_row.append(rot_lbl)
+
+            for title, val in (("0°", "normal"), ("90°", "90"), ("180°", "180"), ("270°", "270")):
+                rb = Gtk.Button(label=title)
+                rb.add_css_class("mono")
+                rb.connect(
+                    "clicked",
+                    lambda _b, v=val: (
+                        setattr(self, "sel_rot", v),
+                        run_bg(
+                            lambda: apply_display_config(out_name, self.sel_scale, self.sel_rot),
+                            lambda r: self._set_status(r[1]),  # type: ignore[index]
+                        ),
+                    ),
+                )
+                rot_row.append(rb)
+            disp_blk.append(rot_row)
+
+            sc_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            sc_lbl = Gtk.Label(label="UI SCALE :", xalign=0)
+            sc_lbl.add_css_class("mono")
+            sc_lbl.set_size_request(100, -1)
+            sc_row.append(sc_lbl)
+
+            for title, sval in (("1.0x (1024x600/1080p)", 1.0), ("1.25x", 1.25), ("1.5x", 1.5), ("2.0x (4K)", 2.0)):
+                sb = Gtk.Button(label=title)
+                sb.add_css_class("mono")
+                sb.connect(
+                    "clicked",
+                    lambda _b, sv=sval: (
+                        setattr(self, "sel_scale", sv),
+                        run_bg(
+                            lambda: apply_display_config(out_name, self.sel_scale, self.sel_rot),
+                            lambda r: self._set_status(r[1]),  # type: ignore[index]
+                        ),
+                    ),
+                )
+                sc_row.append(sb)
+            disp_blk.append(sc_row)
+
+            # Backlight slider
+            br_pct = _get_brightness_pct()
+            bl_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            bl_lbl = Gtk.Label(label="BACKLIGHT:", xalign=0)
+            bl_lbl.add_css_class("mono")
+            bl_lbl.set_size_request(100, -1)
+            bl_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 5, 100, 5)
+            bl_scale.set_hexpand(True)
+            bl_scale.set_draw_value(False)
+            bl_scale.set_value(br_pct if br_pct is not None else 100)
+            bl_scale.set_sensitive(br_pct is not None)
+            bl_scale.connect("value-changed", lambda s: _set_brightness_pct(int(s.get_value())))
+            bl_row.append(bl_lbl)
+            bl_row.append(bl_scale)
+            disp_blk.append(bl_row)
+
+            # Fan threshold row
+            fan_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            fan_lbl = Gtk.Label(label="PWM FAN  :", xalign=0)
+            fan_lbl.add_css_class("mono")
+            fan_lbl.set_size_request(100, -1)
+            fan_row.append(fan_lbl)
+            for tc in (60, 70, 80):
+                fb = Gtk.Button(label=f"{tc}°C")
+                fb.add_css_class("mono")
+                fb.connect(
+                    "clicked",
+                    lambda _b, t=tc: run_bg(lambda: set_fan_threshold(t), lambda r: self._set_status(r[1])),  # type: ignore[index]
+                )
+                fan_row.append(fb)
+            disp_blk.append(fan_row)
+
+            # Kiosk URL
+            k_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            k_lbl = Gtk.Label(label="KIOSK URL:", xalign=0)
+            k_lbl.add_css_class("mono")
+            k_lbl.set_size_request(100, -1)
+            k_ent = Gtk.Entry(placeholder_text="https://dashboard.local (blank = off)")
+            k_ent.set_text(read_kiosk_url())
+            k_ent.set_hexpand(True)
+            k_ent.add_css_class("mono")
+            k_btn = Gtk.Button(label="SAVE")
+            k_btn.add_css_class("mono")
+            k_btn.connect("clicked", lambda _: self._set_status(save_kiosk_url(k_ent.get_text())[1]))
+            k_row.append(k_lbl)
+            k_row.append(k_ent)
+            k_row.append(k_btn)
+            disp_blk.append(k_row)
+
+            box.append(disp_blk)
+
+            # Undervoltage & Throttling Log
+            uv_blk = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            uv_blk.add_css_class("surface-block")
+            uv_hdr = Gtk.Label(label="UNDERVOLTAGE & THROTTLING DIAGNOSTIC LOG", xalign=0)
+            uv_hdr.add_css_class("section-header")
+            uv_blk.append(uv_hdr)
+
+            uv_txt = Gtk.Label(label="\n".join(read_undervoltage_log()), xalign=0, selectable=True)
+            uv_txt.add_css_class("mono")
+            uv_txt.add_css_class("text-secondary")
+            uv_blk.append(uv_txt)
+            box.append(uv_blk)
+
+            return self._scroll(box)
+
+        # --- TAB 4: NETWORK (Diagnostics, Wi-Fi Connect, Static IP) ---
+        def _build_network_tab(self) -> Gtk.Widget:
+            box = self._panel_box()
+
+            diag = read_network_diagnostics()
+            self.active_conn_name = diag["conn"]
+
+            diag_blk = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+            diag_blk.add_css_class("surface-block")
+            d_hdr = Gtk.Label(label="ACTIVE INTERFACE DIAGNOSTICS", xalign=0)
+            d_hdr.add_css_class("section-header")
+            diag_blk.append(d_hdr)
+
+            self.diag_lbl = Gtk.Label(
+                label=(
+                    f"IFACE : {diag['iface']:<12s}  PROFILE : {diag['conn'] or '--'}\n"
+                    f"IPV4  : {diag['ip']:<16s}  GATEWAY : {diag['gw']}  DNS : {diag['dns']}"
+                ),
+                xalign=0,
+                selectable=True,
             )
-            auto_btn = Gtk.Button(label="Auto-Detect", valign=Gtk.Align.CENTER)
-            auto_btn.connect(
+            self.diag_lbl.add_css_class("mono")
+            diag_blk.append(self.diag_lbl)
+            box.append(diag_blk)
+
+            # Static IP Configuration Block
+            sip_blk = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            sip_blk.add_css_class("surface-block")
+            s_hdr = Gtk.Label(label="IPV4 CONFIGURATION (STATIC / DHCP)", xalign=0)
+            s_hdr.add_css_class("section-header")
+            sip_blk.append(s_hdr)
+
+            fields_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            e_ip = Gtk.Entry(placeholder_text="IP/CIDR (192.168.1.50/24)")
+            e_ip.add_css_class("mono")
+            e_ip.set_hexpand(True)
+            e_gw = Gtk.Entry(placeholder_text="Gateway (192.168.1.1)")
+            e_gw.add_css_class("mono")
+            e_dns = Gtk.Entry(placeholder_text="DNS (1.1.1.1)")
+            e_dns.add_css_class("mono")
+            fields_row.append(e_ip)
+            fields_row.append(e_gw)
+            fields_row.append(e_dns)
+            sip_blk.append(fields_row)
+
+            act_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            btn_static = Gtk.Button(label="APPLY STATIC IP")
+            btn_static.add_css_class("accent-active")
+            btn_static.add_css_class("mono")
+            btn_dhcp = Gtk.Button(label="RESTORE DHCP")
+            btn_dhcp.add_css_class("mono")
+
+            btn_static.connect(
                 "clicked",
                 lambda _: run_bg(
-                    lambda: subprocess.run(["/usr/local/bin/berry-autoscale.py", "--auto"], check=False),
-                    lambda _: self._toast("Applied automatic EDID display scale"),
+                    lambda: apply_static_ip(self.active_conn_name, e_ip.get_text(), e_gw.get_text(), e_dns.get_text()),
+                    lambda r: (self._set_status(r[1]), self._refresh_net_diag()),  # type: ignore[index]
                 ),
             )
-            save_btn = Gtk.Button(label="Apply & Save", valign=Gtk.Align.CENTER)
-            save_btn.add_css_class("suggested-action")
-
-            def _apply_disp(_: Gtk.Button) -> None:
-                name = out_names[out_dd.get_selected()]
-                sc = scale_vals[scale_dd.get_selected()]
-                tr = rot_vals[rot_dd.get_selected()]
-                run_bg(lambda: apply_display_config(name, sc, tr), lambda r: self._toast(r[1]))  # type: ignore[index]
-
-            save_btn.connect("clicked", _apply_disp)
-            apply_row.add_suffix(auto_btn)
-            apply_row.add_suffix(save_btn)
-            disp_group.add(apply_row)
-            box.append(disp_group)
-
-            # Kiosk Mode helper (solves #1 Reddit labwc migration headache)
-            kiosk_group = Adw.PreferencesGroup(
-                title="Kiosk Mode & Boot URL",
-                description="Launch Chromium fullscreen into a dashboard or signage URL on login. Leave empty to disable.",
-            )
-            kiosk_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            kiosk_box.set_margin_top(6)
-            kiosk_entry = Gtk.Entry(placeholder_text="https://homeassistant.local:8123")
-            kiosk_entry.set_text(read_kiosk_url())
-            kiosk_entry.set_hexpand(True)
-            kiosk_save = Gtk.Button(label="Save Kiosk")
-            kiosk_save.connect(
+            btn_dhcp.connect(
                 "clicked",
-                lambda _: self._toast(save_kiosk_url(kiosk_entry.get_text())[1]),
+                lambda _: run_bg(
+                    lambda: apply_dhcp_auto(self.active_conn_name),
+                    lambda r: (self._set_status(r[1]), self._refresh_net_diag()),  # type: ignore[index]
+                ),
             )
-            kiosk_clear = Gtk.Button(label="Disable")
-            kiosk_clear.connect(
-                "clicked",
-                lambda _: (kiosk_entry.set_text(""), self._toast(save_kiosk_url("")[1])),
-            )
-            kiosk_box.append(kiosk_entry)
-            kiosk_box.append(kiosk_save)
-            kiosk_box.append(kiosk_clear)
-            kiosk_group.add(kiosk_box)
-            box.append(kiosk_group)
+            act_row.append(btn_static)
+            act_row.append(btn_dhcp)
+            sip_blk.append(act_row)
+            box.append(sip_blk)
 
-            return self._scroll_page(box)
+            # Wi-Fi List + Inline Password Bar
+            wifi_blk = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            wifi_blk.add_css_class("surface-block")
 
-        # --- Page 4: Network & Wi-Fi ---
-        def _build_network_page(self) -> Gtk.Widget:
-            box = self._make_page_box()
+            w_top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            w_hdr = Gtk.Label(label="WIRELESS NETWORKS", xalign=0)
+            w_hdr.add_css_class("section-header")
+            w_hdr.set_hexpand(True)
+            scan_btn = Gtk.Button(label="RESCAN")
+            scan_btn.add_css_class("mono")
+            w_top.append(w_hdr)
+            w_top.append(scan_btn)
+            wifi_blk.append(w_top)
 
-            status_group = Adw.PreferencesGroup(title="Connection Status")
-            self.ip_row = Adw.ActionRow(title="Local IP Addresses", subtitle=read_ip_summary())
-            scan_btn = Gtk.Button(label="Scan Wi-Fi", valign=Gtk.Align.CENTER)
-            self.ip_row.add_suffix(scan_btn)
-            status_group.add(self.ip_row)
-            box.append(status_group)
+            conn_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            self.wifi_ssid_ent = Gtk.Entry(placeholder_text="SSID")
+            self.wifi_ssid_ent.add_css_class("mono")
+            self.wifi_pwd_ent = Gtk.PasswordEntry(show_peek_icon=True)
+            self.wifi_pwd_ent.props.placeholder_text = "PSK / Password (empty if open)"
+            self.wifi_pwd_ent.set_hexpand(True)
+            join_btn = Gtk.Button(label="JOIN")
+            join_btn.add_css_class("mono")
+            conn_bar.append(self.wifi_ssid_ent)
+            conn_bar.append(self.wifi_pwd_ent)
+            conn_bar.append(join_btn)
+            wifi_blk.append(conn_bar)
 
-            self.wifi_list_box = Gtk.ListBox()
-            self.wifi_list_box.set_selection_mode(Gtk.SelectionMode.NONE)
-            self.wifi_list_box.add_css_class("boxed-list")
+            self.wifi_list = Gtk.ListBox()
+            self.wifi_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+            wifi_blk.append(self.wifi_list)
+            box.append(wifi_blk)
 
-            wifi_group = Adw.PreferencesGroup(
-                title="Available Wi-Fi Networks",
-                description="Managed by NetworkManager.",
-            )
-            wifi_group.add(self.wifi_list_box)
-            box.append(wifi_group)
+            self.current_nets: list[WifiNetwork] = []
 
-            def _clear_wifi_rows() -> None:
-                child = self.wifi_list_box.get_first_child()
+            def _on_row_pick(_lb: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
+                if row is not None and 0 <= row.get_index() < len(self.current_nets):
+                    self.wifi_ssid_ent.set_text(self.current_nets[row.get_index()].ssid)
+
+            self.wifi_list.connect("row-selected", _on_row_pick)
+
+            def _render_nets(nets: object) -> None:
+                scan_btn.set_sensitive(True)
+                self._refresh_net_diag()
+                child = self.wifi_list.get_first_child()
                 while child is not None:
                     nxt = child.get_next_sibling()
-                    self.wifi_list_box.remove(child)
+                    self.wifi_list.remove(child)
                     child = nxt
-
-            def _prompt_wifi_connect(net: WifiNetwork) -> None:
-                if net.security.lower() in ("open", "--", ""):
-                    self._toast(f"Connecting to {net.ssid}...")
-                    run_bg(
-                        lambda: connect_wifi(net.ssid, None),
-                        lambda r: (self._toast(r[1]), _trigger_scan()),  # type: ignore[index]
-                    )
+                self.current_nets = nets  # type: ignore[assignment]
+                if not self.current_nets:
+                    lbl = Gtk.Label(label="No WLAN networks detected.", xalign=0)
+                    lbl.add_css_class("mono")
+                    lbl.add_css_class("text-muted")
+                    self.wifi_list.append(lbl)
                     return
-
-                dlg = Gtk.Window(transient_for=self, modal=True, title=f"Connect to {net.ssid}")
-                dlg.set_default_size(380, 190)
-                d_root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-                d_root.append(Adw.HeaderBar())
-                d_body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-                d_body.set_margin_top(16)
-                d_body.set_margin_bottom(18)
-                d_body.set_margin_start(18)
-                d_body.set_margin_end(18)
-
-                pwd = Gtk.PasswordEntry(show_peek_icon=True)
-                pwd.props.placeholder_text = "Wi-Fi Password"
-                d_body.append(Gtk.Label(label=f"Password for {net.ssid} ({net.security})", xalign=0))
-                d_body.append(pwd)
-
-                btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, halign=Gtk.Align.END)
-                c_btn = Gtk.Button(label="Cancel")
-                c_btn.connect("clicked", lambda _: dlg.close())
-                ok_btn = Gtk.Button(label="Connect")
-                ok_btn.add_css_class("suggested-action")
-
-                def _submit(_: object) -> None:
-                    secret = pwd.get_text()
-                    dlg.close()
-                    self._toast(f"Connecting to {net.ssid}...")
-                    run_bg(
-                        lambda: connect_wifi(net.ssid, secret),
-                        lambda r: (self._toast(r[1]), _trigger_scan()),  # type: ignore[index]
+                for n in self.current_nets[:14]:
+                    tag = "*ACTIVE" if n.active else "       "
+                    r_lbl = Gtk.Label(
+                        label=f"{tag}  {n.signal:3d}%  {n.security:<10s}  {n.ssid}",
+                        xalign=0,
                     )
+                    r_lbl.add_css_class("mono")
+                    if n.active:
+                        r_lbl.add_css_class("text-ok")
+                    self.wifi_list.append(r_lbl)
 
-                ok_btn.connect("clicked", _submit)
-                pwd.connect("activate", _submit)
-                btn_row.append(c_btn)
-                btn_row.append(ok_btn)
-                d_body.append(btn_row)
-                d_root.append(d_body)
-                dlg.set_child(d_root)
-                dlg.present()
-
-            def _populate(nets: object) -> None:
-                scan_btn.set_sensitive(True)
-                self.ip_row.set_subtitle(read_ip_summary())
-                _clear_wifi_rows()
-                items: list[WifiNetwork] = nets  # type: ignore[assignment]
-                if not items:
-                    self.wifi_list_box.append(
-                        Adw.ActionRow(
-                            title="No Wi-Fi networks found",
-                            subtitle="Check that your Pi's wireless radio is enabled.",
-                        )
-                    )
-                    return
-                for net in items[:16]:
-                    badge = "Connected  •  " if net.active else ""
-                    row = Adw.ActionRow(
-                        title=net.ssid,
-                        subtitle=f"{badge}Signal {net.signal}%  •  {net.security}",
-                    )
-                    btn = Gtk.Button(
-                        label="Connected" if net.active else "Connect",
-                        valign=Gtk.Align.CENTER,
-                    )
-                    btn.set_sensitive(not net.active)
-                    if not net.active:
-                        btn.connect("clicked", lambda _, n=net: _prompt_wifi_connect(n))
-                    row.add_suffix(btn)
-                    self.wifi_list_box.append(row)
-
-            def _trigger_scan(*_: object) -> None:
+            def _do_scan(*_: object) -> None:
                 scan_btn.set_sensitive(False)
-                run_bg(read_wifi_networks, _populate)
+                run_bg(read_wifi_networks, _render_nets)
 
-            scan_btn.connect("clicked", _trigger_scan)
-            _trigger_scan()
-            return self._scroll_page(box)
+            def _do_join(*_: object) -> None:
+                ssid = self.wifi_ssid_ent.get_text().strip()
+                pwd = self.wifi_pwd_ent.get_text() or None
+                if not ssid:
+                    return
+                self._set_status(f"CONNECTING TO {ssid}...")
+                run_bg(lambda: connect_wifi(ssid, pwd), lambda r: (self._set_status(r[1]), _do_scan()))  # type: ignore[index]
 
-        # --- Page 5: Workspace Mode (Personas) ---
-        def _build_persona_page(self) -> Gtk.Widget:
-            box = self._make_page_box()
-            group = Adw.PreferencesGroup(
-                title="Workspace Mode",
-                description="Changes the Waybar layout, floating dock, and animation profile live—no reboot required.",
+            scan_btn.connect("clicked", _do_scan)
+            join_btn.connect("clicked", _do_join)
+            _do_scan()
+
+            return self._scroll(box)
+
+        def _refresh_net_diag(self) -> None:
+            d = read_network_diagnostics()
+            self.active_conn_name = d["conn"]
+            self.diag_lbl.set_label(
+                f"IFACE : {d['iface']:<12s}  PROFILE : {d['conn'] or '--'}\n"
+                f"IPV4  : {d['ip']:<16s}  GATEWAY : {d['gw']}  DNS : {d['dns']}"
             )
-            modes = [
-                (
-                    "beginner",
-                    "Beginner Mode",
-                    "38px top bar + large 58px floating bottom dock, simplified controls, touch-friendly spacing.",
-                ),
-                (
-                    "desktop",
-                    "Desktop Mode (Default)",
-                    "34px top system bar + 52px floating bottom dock with quick launchers and open windows.",
-                ),
-                (
-                    "maker",
-                    "Maker Mode (Ultra-Low RAM)",
-                    "Single 28px engineering bar with live CPU %, RAM, °C, and IP. No bottom dock, animations off.",
-                ),
-            ]
-            for pid, title, desc in modes:
-                row = Adw.ActionRow(title=title, subtitle=desc)
-                btn = Gtk.Button(label=f"Activate {title.split()[0]}", valign=Gtk.Align.CENTER)
-                btn.add_css_class("suggested-action" if pid == "desktop" else "flat")
 
-                def _switch(_: Gtk.Button, p: str = pid, t: str = title) -> None:
-                    run_bg(
-                        lambda: subprocess.run(["berry-firstboot", "--apply", p], check=False),
-                        lambda _: self._toast(f"Switched to {t}"),
-                    )
-
-                btn.connect("clicked", _switch)
-                row.add_suffix(btn)
-                group.add(row)
-
-            box.append(group)
-            return self._scroll_page(box)
-
-        # --- Page 6: Audio & Input ---
-        def _build_audio_input_page(self) -> Gtk.Widget:
-            box = self._make_page_box()
-
-            vol, muted = get_audio_volume()
-            audio_group = Adw.PreferencesGroup(title="Sound Output")
-
-            vol_row = Adw.ActionRow(title="Output Volume", subtitle=f"{vol}%")
-            scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 120, 5)
-            scale.set_value(vol)
-            scale.set_size_request(220, -1)
-            scale.set_valign(Gtk.Align.CENTER)
-            scale.connect(
-                "value-changed",
-                lambda s: (
-                    vol_row.set_subtitle(f"{int(s.get_value())}%"),
-                    set_audio_volume(int(s.get_value())),
-                ),
-            )
-            vol_row.add_suffix(scale)
-            audio_group.add(vol_row)
-
-            mute_row, _ = self._make_switch_row(
-                "Mute Audio",
-                "Silence default PipeWire / PulseAudio output sink",
-                muted,
-                lambda _sw, active: set_audio_volume(int(scale.get_value()), muted=active),
-            )
-            audio_group.add(mute_row)
-            box.append(audio_group)
-
-            input_group = Adw.PreferencesGroup(
-                title="Mouse & Touchpad",
-                description="Writes to ~/.config/labwc/rc.xml and hot-reloads labwc.",
-            )
-            self._nat_scroll = False
-            self._ptr_speed = 0.0
-
-            def _apply_input() -> None:
-                ok = update_labwc_input(self._nat_scroll, self._ptr_speed)
-                self._toast("Updated labwc input config" if ok else "Saved input preference")
-
-            ns_row, _ = self._make_switch_row(
-                "Natural Scrolling",
-                "Invert scroll direction to match touchscreens and trackpads",
-                False,
-                lambda _sw, active: (setattr(self, "_nat_scroll", active), _apply_input()),
-            )
-            input_group.add(ns_row)
-
-            spd_row = Adw.ActionRow(title="Pointer Acceleration", subtitle="0.00 (Default)")
-            spd_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, -0.8, 0.8, 0.1)
-            spd_scale.set_value(0.0)
-            spd_scale.set_size_request(200, -1)
-            spd_scale.set_valign(Gtk.Align.CENTER)
-            spd_scale.connect(
-                "value-changed",
-                lambda s: (
-                    spd_row.set_subtitle(f"{s.get_value():+.2f}"),
-                    setattr(self, "_ptr_speed", float(s.get_value())),
-                    _apply_input(),
-                ),
-            )
-            spd_row.add_suffix(spd_scale)
-            input_group.add(spd_row)
-            box.append(input_group)
-
-            return self._scroll_page(box)
-
-        def _refresh_telemetry(self) -> bool:
+        def _tick_telemetry(self) -> bool:
             snap = get_hardware_snapshot()
-            if snap.cpu_temp_c is not None:
-                self.lbl_temp_val.set_label(f"{snap.cpu_temp_c:.1f} °C")
-                if snap.cpu_temp_c >= 80:
-                    self.lbl_temp_sub.set_label("Hot — thermal limit near")
-                elif snap.cpu_temp_c >= 68:
-                    self.lbl_temp_sub.set_label("Warm under load")
-                else:
-                    self.lbl_temp_sub.set_label("Cool & nominal")
-            if snap.ram_total_mb:
-                self.lbl_ram_val.set_label(f"{snap.ram_used_mb} MB")
-                self.lbl_ram_sub.set_label(f"of {snap.ram_total_mb} MB total")
-            self.lbl_up_sub.set_label(f"Kernel {snap.kernel} • Up {snap.uptime_str}")
+            self.sb_telemetry.set_label(self._fmt_sidebar_stats(snap))
             return True
 
-    class BerrySettingsApp(Adw.Application):
+    class HardwareControlApp(Gtk.Application):
         def __init__(self) -> None:
             super().__init__(application_id="com.ontaic.berry.settings")
-            self.initial_page = initial_page
 
         def do_activate(self) -> None:
             apply_berry_theme()
-            BerrySettingsWindow(self, self.initial_page).present()
+            HardwareControlWindow(self, initial_page).present()
 
-    return BerrySettingsApp().run([])
+    return HardwareControlApp().run([])
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Berry Settings & Hardware Hub")
-    parser.add_argument("--page", default="hardware", help="Initial page (hardware|gpio|display|network|persona|audio)")
+    parser = argparse.ArgumentParser(description="Berry Pi Hardware & System Control")
+    parser.add_argument("--page", default="interfaces", help="Initial tab (interfaces|gpio|display|network)")
     parser.add_argument("--dump-snapshot", action="store_true", help="Print hardware snapshot and exit")
     args = parser.parse_args(argv)
 
@@ -732,9 +628,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        return _run_gtk_app(args.page)
+        return _run_gtk_settings(args.page)
     except ImportError as exc:
-        print(f"GTK4/libadwaita runtime not available on this host: {exc}", file=sys.stderr)
+        print(f"GTK4 runtime unavailable: {exc}", file=sys.stderr)
         return 1
 
 

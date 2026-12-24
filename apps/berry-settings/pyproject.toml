@@ -4,13 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "berry-settings"
-version = "0.2.0"
-description = "Unified Settings, Hardware Hub, GPIO Viewer, and Power Menu for Berry by Ontaic"
+version = "1.0.0"
+description = "Berry Industrial Desktop Shell & Core System Applications"
 requires-python = ">=3.11"
 
 [project.scripts]
 berry-settings = "berry_settings.main:main"
 berry-power = "berry_settings.power:main"
+berry-launcher = "berry_settings.launcher:main"
+berry-drawer = "berry_settings.drawer:main"
+berry-term = "berry_settings.term:main"
+berry-files = "berry_settings.files:main"
+berry-monitor = "berry_settings.monitor:main"
 
 [tool.setuptools]
 packages = ["berry_settings"]

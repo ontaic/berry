@@ -1,21 +1,38 @@
 <?xml version="1.0"?>
 <labwc_config>
   <core>
-    <decoration>client</decoration>
-    <gap>8</gap>
+    <decoration>server</decoration>
+    <gap>2</gap>
     <adaptiveSync>no</adaptiveSync>
     <autoEnableOutputs>yes</autoEnableOutputs>
   </core>
 
   <theme>
     <name>BerryDark</name>
-    <cornerRadius>10</cornerRadius>
-    <font name="Inter" size="10" />
+    <cornerRadius>0</cornerRadius>
+    <font name="Manrope" size="9" />
     <keepBorder>yes</keepBorder>
+    <dropShadows>no</dropShadows>
   </theme>
 
+  <desktops number="4">
+    <names>
+      <name>1</name>
+      <name>2</name>
+      <name>3</name>
+      <name>4</name>
+    </names>
+  </desktops>
+
+  <regions>
+    <region name="Left-50" x="0%" y="0%" width="50%" height="100%" />
+    <region name="Right-50" x="50%" y="0%" width="50%" height="100%" />
+    <region name="Main-60" x="0%" y="0%" width="60%" height="100%" />
+    <region name="Side-40" x="60%" y="0%" width="40%" height="100%" />
+  </regions>
+
   <snapping>
-    <range>16</range>
+    <range>12</range>
     <topMaximize>yes</topMaximize>
   </snapping>
 
@@ -35,28 +52,22 @@
   <keyboard>
     <default />
     <keybind key="W-Return">
-      <action name="Execute" command="foot" />
+      <action name="Execute" command="berry-term" />
     </keybind>
     <keybind key="W-space">
-      <action name="Execute" command="fuzzel" />
+      <action name="Execute" command="berry-launcher" />
     </keybind>
     <keybind key="W-d">
-      <action name="Execute" command="fuzzel" />
+      <action name="Execute" command="berry-launcher" />
     </keybind>
     <keybind key="W-e">
-      <action name="Execute" command="thunar" />
+      <action name="Execute" command="berry-files" />
     </keybind>
-    <keybind key="W-b">
-      <action name="Execute" command="chromium" />
+    <keybind key="W-m">
+      <action name="Execute" command="berry-monitor" />
     </keybind>
     <keybind key="W-comma">
       <action name="Execute" command="berry-settings" />
-    </keybind>
-    <keybind key="W-s">
-      <action name="Execute" command="berry-store" />
-    </keybind>
-    <keybind key="W-Escape">
-      <action name="Execute" command="berry-power" />
     </keybind>
     <keybind key="W-q">
       <action name="Close" />
@@ -64,9 +75,60 @@
     <keybind key="A-F4">
       <action name="Close" />
     </keybind>
-    <keybind key="W-f">
+
+    <!-- Workspaces 1..4 -->
+    <keybind key="W-1">
+      <action name="GoToDesktop" to="1" />
+      <action name="Execute" command="/usr/local/bin/berry-ws.sh --set-only 1" />
+    </keybind>
+    <keybind key="W-2">
+      <action name="GoToDesktop" to="2" />
+      <action name="Execute" command="/usr/local/bin/berry-ws.sh --set-only 2" />
+    </keybind>
+    <keybind key="W-3">
+      <action name="GoToDesktop" to="3" />
+      <action name="Execute" command="/usr/local/bin/berry-ws.sh --set-only 3" />
+    </keybind>
+    <keybind key="W-4">
+      <action name="GoToDesktop" to="4" />
+      <action name="Execute" command="/usr/local/bin/berry-ws.sh --set-only 4" />
+    </keybind>
+    <keybind key="W-S-1">
+      <action name="SendToDesktop" to="1" />
+    </keybind>
+    <keybind key="W-S-2">
+      <action name="SendToDesktop" to="2" />
+    </keybind>
+    <keybind key="W-S-3">
+      <action name="SendToDesktop" to="3" />
+    </keybind>
+    <keybind key="W-S-4">
+      <action name="SendToDesktop" to="4" />
+    </keybind>
+
+    <!-- Tiling 50/50, 60/40, and Float/Maximize -->
+    <keybind key="W-Left">
+      <action name="SnapToEdge" direction="left" />
+    </keybind>
+    <keybind key="W-Right">
+      <action name="SnapToEdge" direction="right" />
+    </keybind>
+    <keybind key="W-bracketleft">
+      <action name="SnapToRegion" region="Main-60" />
+    </keybind>
+    <keybind key="W-bracketright">
+      <action name="SnapToRegion" region="Side-40" />
+    </keybind>
+    <keybind key="W-Up">
       <action name="ToggleMaximize" />
     </keybind>
+    <keybind key="W-Down">
+      <action name="Unmaximize" />
+    </keybind>
+    <keybind key="W-Tab">
+      <action name="NextWindow" />
+    </keybind>
+
     <keybind key="XF86AudioRaiseVolume">
       <action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ +5%" />
     </keybind>
@@ -88,11 +150,12 @@
   </mouse>
 
   <windowRules>
-    <windowRule identifier="com.ontaic.berry.firstboot">
+    <windowRule identifier="com.ontaic.berry.launcher">
+      <serverDecoration>no</serverDecoration>
       <action name="Center" />
     </windowRule>
-    <windowRule identifier="com.ontaic.berry.power">
-      <action name="Center" />
+    <windowRule identifier="com.ontaic.berry.drawer">
+      <serverDecoration>no</serverDecoration>
     </windowRule>
   </windowRules>
 </labwc_config>

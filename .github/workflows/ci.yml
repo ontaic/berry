@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run unit tests & JSON/syntax checks
+      - name: Run unit tests & anti-slop design verification
         run: python3 -m unittest discover -s tests -v
 
       - name: Lint shell scripts with shellcheck
@@ -25,6 +25,8 @@ jobs:
             os/labwc/autostart \
             os/session/berry-session \
             os/services/berry-perf-profile.sh \
+            os/services/berry-ws.sh \
+            os/services/berry-osk-toggle.sh \
             os/services/berry-hw-helper \
             build/scripts/build-image.sh \
             scripts/install-on-pi.sh

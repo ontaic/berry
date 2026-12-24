@@ -21,23 +21,12 @@ VALID_TRANSFORMS = frozenset({"normal", "90", "180", "270", "flipped", "flipped-
 
 
 def compute_scale(width_px: int, height_px: int, phys_w_mm: int, phys_h_mm: int) -> float:
-    """Return recommended Wayland output scale based on resolution & physical size."""
-    diag_in = 0.0
-    if phys_w_mm > 0 and phys_h_mm > 0:
-        diag_in = math.hypot(phys_w_mm, phys_h_mm) / 25.4
-
-    # 5"-7" compact touchscreens (800x480, 1024x600, 1280x720)
-    if (0 < diag_in <= 7.5) or (width_px <= 1024 and height_px <= 600):
-        return 1.25 if width_px >= 1024 else 1.0
-
-    # 4K / UHD monitors
+    """Return Wayland output scale: 1.0x native density for 1024x600 & 1080p, 1.5x QHD, 2.0x 4K."""
+    _ = (height_px, phys_w_mm, phys_h_mm)
     if width_px >= 3200:
         return 2.0
-
-    # 1440p / QHD monitors
     if width_px >= 2560:
         return 1.5
-
     return 1.0
 
 

@@ -1,7 +1,6 @@
 #!/bin/sh
-# Berry by Ontaic v0.2 — Hardened PolicyKit hardware helper
-# Strict allowlist only. Atomic writes to /boot/firmware/config.txt (or /boot/config.txt fallback).
-# Usage: berry-hw-helper <ssh|vnc|i2c|spi|pcie|w1|uart> <enable|disable>
+# Berry Industrial Hardware Helper — Strict PolicyKit Allowlist & Atomic config.txt Writes
+# Usage: berry-hw-helper <ssh|vnc|i2c|spi|pcie|w1|uart|fan> <enable|disable|60|70|80>
 
 set -eu
 umask 022
@@ -12,7 +11,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 if [ "$#" -ne 2 ]; then
-    echo "Usage: berry-hw-helper <ssh|vnc|i2c|spi|pcie|w1|uart> <enable|disable>" >&2
+    echo "Usage: berry-hw-helper <interface> <action>" >&2
     exit 2
 fi
 
@@ -24,19 +23,9 @@ if [ ! -f "$CONFIG_TXT" ] && [ -f "/boot/config.txt" ]; then
     CONFIG_TXT="/boot/config.txt"
 fi
 
-case "$ACTION" in
-    enable|disable) ;;
-    *)
-        echo "Invalid action: $ACTION" >&2
-        exit 2
-        ;;
-esac
-
 update_config_line_atomic() {
     MATCH_REGEX="$1"
-    ENABLE_LINE="$2"
-    DISABLE_LINE="$3"
-    STATE="$4"
+    NEW_LINE="$2"
 
     if [ ! -f "$CONFIG_TXT" ] || [ -L "$CONFIG_TXT" ]; then
         echo "Missing or invalid $CONFIG_TXT" >&2
@@ -47,10 +36,8 @@ update_config_line_atomic() {
     trap 'rm -f "$TMP_FILE"' EXIT
 
     grep -v -E "$MATCH_REGEX" "$CONFIG_TXT" > "$TMP_FILE" || true
-    if [ "$STATE" = "enable" ]; then
-        [ -n "$ENABLE_LINE" ] && printf '%s\n' "$ENABLE_LINE" >> "$TMP_FILE"
-    else
-        [ -n "$DISABLE_LINE" ] && printf '%s\n' "$DISABLE_LINE" >> "$TMP_FILE"
+    if [ -n "$NEW_LINE" ]; then
+        printf '%s\n' "$NEW_LINE" >> "$TMP_FILE"
     fi
 
     chmod 0644 "$TMP_FILE"
@@ -58,38 +45,53 @@ update_config_line_atomic() {
     trap - EXIT
 }
 
+if [ "$IFACE" = "fan" ]; then
+    case "$ACTION" in
+        60) update_config_line_atomic "^[[:space:]]*dtparam=fan_temp0(=.*)?$" "dtparam=fan_temp0=60000" ;;
+        70) update_config_line_atomic "^[[:space:]]*dtparam=fan_temp0(=.*)?$" "dtparam=fan_temp0=70000" ;;
+        80) update_config_line_atomic "^[[:space:]]*dtparam=fan_temp0(=.*)?$" "dtparam=fan_temp0=80000" ;;
+        *) echo "Invalid fan threshold: $ACTION" >&2; exit 2 ;;
+    esac
+    exit 0
+fi
+
+case "$ACTION" in
+    enable|disable) ;;
+    *) echo "Invalid action: $ACTION" >&2; exit 2 ;;
+esac
+
 case "$IFACE" in
     ssh)
-        if [ "$ACTION" = "enable" ]; then
-            systemctl enable --now ssh.service
-        else
-            systemctl disable --now ssh.service
-        fi
+        if [ "$ACTION" = "enable" ]; then systemctl enable --now ssh.service; else systemctl disable --now ssh.service; fi
         ;;
     vnc)
-        if [ "$ACTION" = "enable" ]; then
-            systemctl enable --now wayvnc.service
-        else
-            systemctl disable --now wayvnc.service
-        fi
+        if [ "$ACTION" = "enable" ]; then systemctl enable --now wayvnc.service; else systemctl disable --now wayvnc.service; fi
         ;;
     i2c)
-        update_config_line_atomic "^[[:space:]]*dtparam=i2c_arm(=.*)?[[:space:]]*$" "dtparam=i2c_arm=on" "dtparam=i2c_arm=off" "$ACTION"
-        if [ "$ACTION" = "enable" ]; then
-            modprobe i2c-dev 2>/dev/null || true
-        fi
+        LINE="dtparam=i2c_arm=off"
+        [ "$ACTION" = "enable" ] && LINE="dtparam=i2c_arm=on"
+        update_config_line_atomic "^[[:space:]]*dtparam=i2c_arm(=.*)?$" "$LINE"
+        [ "$ACTION" = "enable" ] && (modprobe i2c-dev 2>/dev/null || true)
         ;;
     spi)
-        update_config_line_atomic "^[[:space:]]*dtparam=spi(=.*)?[[:space:]]*$" "dtparam=spi=on" "dtparam=spi=off" "$ACTION"
+        LINE="dtparam=spi=off"
+        [ "$ACTION" = "enable" ] && LINE="dtparam=spi=on"
+        update_config_line_atomic "^[[:space:]]*dtparam=spi(=.*)?$" "$LINE"
         ;;
     pcie)
-        update_config_line_atomic "^[[:space:]]*dtparam=pciex1(=.*)?[[:space:]]*$" "dtparam=pciex1=on" "dtparam=pciex1=off" "$ACTION"
+        LINE="dtparam=pciex1=off"
+        [ "$ACTION" = "enable" ] && LINE="dtparam=pciex1=on"
+        update_config_line_atomic "^[[:space:]]*dtparam=pciex1(=.*)?$" "$LINE"
         ;;
     w1)
-        update_config_line_atomic "^[[:space:]]*dtoverlay=w1-gpio(,.*)?[[:space:]]*$" "dtoverlay=w1-gpio" "" "$ACTION"
+        LINE=""
+        [ "$ACTION" = "enable" ] && LINE="dtoverlay=w1-gpio"
+        update_config_line_atomic "^[[:space:]]*dtoverlay=w1-gpio(,.*)?$" "$LINE"
         ;;
     uart)
-        update_config_line_atomic "^[[:space:]]*enable_uart(=.*)?[[:space:]]*$" "enable_uart=1" "enable_uart=0" "$ACTION"
+        LINE="enable_uart=0"
+        [ "$ACTION" = "enable" ] && LINE="enable_uart=1"
+        update_config_line_atomic "^[[:space:]]*enable_uart(=.*)?$" "$LINE"
         ;;
     *)
         echo "Unsupported interface: $IFACE" >&2

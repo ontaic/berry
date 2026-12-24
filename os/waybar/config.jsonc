@@ -1,116 +1,99 @@
-[
-  {
-    "name": "topbar",
-    "layer": "top",
-    "position": "top",
-    "height": 34,
-    "spacing": 6,
-    "modules-left": ["custom/menu", "custom/mode"],
-    "modules-center": ["clock"],
-    "modules-right": ["tray", "custom/hw", "network", "pulseaudio", "custom/power"],
+{
+  "name": "topbar",
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "spacing": 0,
+  "modules-left": [
+    "custom/launcher",
+    "custom/ws1",
+    "custom/ws2",
+    "custom/ws3",
+    "custom/ws4"
+  ],
+  "modules-center": [
+    "wlr/taskbar"
+  ],
+  "modules-right": [
+    "custom/cpu_temp",
+    "custom/ram",
+    "custom/net",
+    "custom/bat",
+    "custom/osk",
+    "clock"
+  ],
 
-    "custom/menu": {
-      "format": "  Berry",
-      "tooltip-format": "Applications (Super+Space)",
-      "on-click": "fuzzel"
-    },
-    "custom/mode": {
-      "exec": "cat \"$HOME/.config/berry/persona\" 2>/dev/null | awk '{print toupper(substr($0,1,1)) substr($0,2)}' || echo Desktop",
-      "interval": 10,
-      "format": "{}",
-      "tooltip-format": "Click to switch Workspace Mode",
-      "on-click": "berry-settings --page persona"
-    },
-    "clock": {
-      "format": "{:%a %b %d   %H:%M}",
-      "tooltip-format": "{:%A, %B %d, %Y}"
-    },
-    "tray": {
-      "icon-size": 16,
-      "spacing": 8
-    },
-    "custom/hw": {
-      "exec": "python3 -c \"t=int(open('/sys/class/thermal/thermal_zone0/temp').read())/1000; print(f' {t:.0f}°C')\" 2>/dev/null || echo ' --°C'",
-      "interval": 4,
-      "tooltip-format": "Open Hardware Hub & GPIO",
-      "on-click": "berry-settings --page hardware"
-    },
-    "network": {
-      "format-wifi": "  {essid}",
-      "format-ethernet": "  Wired",
-      "format-disconnected": "  Offline",
-      "tooltip-format": "{ifname}: {ipaddr}",
-      "on-click": "berry-settings --page network"
-    },
-    "pulseaudio": {
-      "format": "  {volume}%",
-      "format-muted": "  Muted",
-      "on-click": "berry-settings --page audio"
-    },
-    "custom/power": {
-      "format": "",
-      "tooltip-format": "Power & Session",
-      "on-click": "berry-power"
-    }
+  "custom/launcher": {
+    "format": "[ :: ]",
+    "tooltip-format": "Command Palette (Super+Space)",
+    "on-click": "berry-launcher"
   },
-  {
-    "name": "dock",
-    "layer": "top",
-    "position": "bottom",
-    "height": 52,
-    "margin-bottom": 8,
-    "spacing": 6,
-    "modules-center": [
-      "custom/dock-apps",
-      "custom/dock-browser",
-      "custom/dock-files",
-      "custom/dock-term",
-      "custom/dock-store",
-      "custom/dock-settings",
-      "custom/dock-sep",
-      "wlr/taskbar"
-    ],
-
-    "custom/dock-apps": {
-      "format": "",
-      "tooltip-format": "App Launcher",
-      "on-click": "fuzzel"
-    },
-    "custom/dock-browser": {
-      "format": "",
-      "tooltip-format": "Chromium Web Browser",
-      "on-click": "chromium"
-    },
-    "custom/dock-files": {
-      "format": "",
-      "tooltip-format": "Files",
-      "on-click": "thunar"
-    },
-    "custom/dock-term": {
-      "format": "",
-      "tooltip-format": "Terminal",
-      "on-click": "foot"
-    },
-    "custom/dock-store": {
-      "format": "",
-      "tooltip-format": "Berry App Store",
-      "on-click": "berry-store"
-    },
-    "custom/dock-settings": {
-      "format": "",
-      "tooltip-format": "Berry Settings & Hardware Hub",
-      "on-click": "berry-settings"
-    },
-    "custom/dock-sep": {
-      "format": "|",
-      "tooltip": false
-    },
-    "wlr/taskbar": {
-      "format": "{icon}",
-      "icon-size": 24,
-      "tooltip-format": "{title}",
-      "on-click": "activate",
-      "on-click-middle": "close"
-    }
+  "custom/ws1": {
+    "exec": "/usr/local/bin/berry-ws.sh --get 1",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "on-click": "/usr/local/bin/berry-ws.sh 1"
+  },
+  "custom/ws2": {
+    "exec": "/usr/local/bin/berry-ws.sh --get 2",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "on-click": "/usr/local/bin/berry-ws.sh 2"
+  },
+  "custom/ws3": {
+    "exec": "/usr/local/bin/berry-ws.sh --get 3",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "on-click": "/usr/local/bin/berry-ws.sh 3"
+  },
+  "custom/ws4": {
+    "exec": "/usr/local/bin/berry-ws.sh --get 4",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "on-click": "/usr/local/bin/berry-ws.sh 4"
+  },
+  "wlr/taskbar": {
+    "format": "{title:.42}",
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "on-click-middle": "close"
+  },
+  "custom/cpu_temp": {
+    "exec": "/usr/local/bin/berry-telemetry.py --cpu-temp",
+    "return-type": "json",
+    "interval": 3,
+    "on-click": "berry-drawer"
+  },
+  "custom/ram": {
+    "exec": "/usr/local/bin/berry-telemetry.py --ram",
+    "return-type": "json",
+    "interval": 4,
+    "on-click": "berry-monitor"
+  },
+  "custom/net": {
+    "exec": "/usr/local/bin/berry-telemetry.py --net",
+    "return-type": "json",
+    "interval": 5,
+    "on-click": "berry-drawer"
+  },
+  "custom/bat": {
+    "exec": "/usr/local/bin/berry-telemetry.py --bat",
+    "return-type": "json",
+    "interval": 15,
+    "on-click": "berry-drawer"
+  },
+  "custom/osk": {
+    "format": "OSK",
+    "tooltip-format": "Toggle On-Screen Keyboard",
+    "on-click": "/usr/local/bin/berry-osk-toggle.sh"
+  },
+  "clock": {
+    "format": "{:%H:%M}",
+    "tooltip-format": "{:%Y-%m-%d  %H:%M:%S}",
+    "on-click": "berry-drawer"
   }
-]
+}

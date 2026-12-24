@@ -1,174 +1,350 @@
-/* Berry by Ontaic v0.2 — GTK4 / libadwaita Dark Design System */
+/* Berry Industrial Embedded GTK4 Theme — Flat, Border-Driven, 0-2px Geometry */
 
-@define-color window_bg_color #111319;
-@define-color window_fg_color #F4F5F7;
-@define-color view_bg_color #0D0F14;
-@define-color view_fg_color #F4F5F7;
-@define-color headerbar_bg_color #111319;
-@define-color headerbar_fg_color #F4F5F7;
-@define-color headerbar_border_color #242938;
-@define-color sidebar_bg_color #0E1016;
-@define-color sidebar_fg_color #E5E7EB;
-@define-color sidebar_backdrop_color #0E1016;
-@define-color card_bg_color #181B24;
-@define-color card_fg_color #F4F5F7;
-@define-color popover_bg_color #181B24;
-@define-color popover_fg_color #F4F5F7;
-@define-color dialog_bg_color #151821;
-@define-color dialog_fg_color #F4F5F7;
-@define-color accent_bg_color #FF2E63;
-@define-color accent_fg_color #FFFFFF;
-@define-color accent_color #FF5C85;
-@define-color success_color #22C55E;
-@define-color warning_color #F59E0B;
-@define-color error_color #EF4444;
-
-window {
-  background-color: @window_bg_color;
-  color: @window_fg_color;
+* {
+  box-shadow: none;
+  text-shadow: none;
+  -gtk-icon-shadow: none;
+  background-image: none;
+  border-radius: 0px;
+  transition-duration: 0ms;
 }
 
-.berry-hero-tile {
-  background-color: #171A23;
-  border: 1px solid #262C3C;
-  border-radius: 12px;
-  padding: 14px 16px;
+window,
+dialog,
+.berry-window {
+  background-color: #121212;
+  color: #F1F1F1;
+  font-family: "Manrope", "Inter", "Cantarell", sans-serif;
+  font-size: 12.5px;
 }
 
-.berry-card {
-  background-color: #171A23;
-  border: 1px solid #262C3C;
-  border-radius: 12px;
-  padding: 16px;
+headerbar {
+  background-color: #181818;
+  color: #F1F1F1;
+  border-bottom: 1px solid #262626;
+  min-height: 30px;
+  padding: 0 6px;
 }
 
-.berry-card-active {
-  background-color: #1B1E2B;
-  border: 1.5px solid #FF2E63;
-  border-radius: 12px;
-  padding: 16px;
-}
-
-.berry-metric-value {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 22px;
-  font-weight: 700;
-  color: #F4F5F7;
-}
-
-.berry-metric-label {
+headerbar title {
   font-size: 12px;
   font-weight: 600;
-  color: #9CA3B5;
+  color: #F1F1F1;
 }
 
-.berry-mono {
+.berry-topbar,
+.berry-sidebar {
+  background-color: #181818;
+  border-color: #262626;
+}
+
+.berry-sidebar {
+  border-right: 1px solid #262626;
+}
+
+.berry-drawer,
+.berry-palette,
+popover > contents {
+  background-color: #181818;
+  color: #F1F1F1;
+  border: 1px solid #525252;
+  border-radius: 2px;
+  padding: 0;
+}
+
+.berry-palette {
+  background-color: #121212;
+  border: 1px solid #FF3600;
+}
+
+/* Typography helpers */
+.mono {
   font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  font-feature-settings: "tnum" 1;
 }
 
-/* Physical 40-pin GPIO board widget */
-.berry-pcb {
-  background-color: #0E131A;
-  border: 1.5px solid #283244;
-  border-radius: 14px;
-  padding: 14px;
-}
-
-.gpio-pin-btn {
-  border-radius: 8px;
-  padding: 5px 10px;
+.section-header {
   font-family: "JetBrains Mono", monospace;
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #9A9A9A;
+}
+
+.text-primary { color: #F1F1F1; }
+.text-secondary { color: #9A9A9A; }
+.text-muted { color: #555555; }
+.text-accent { color: #FF3600; }
+.text-ok { color: #22C55E; }
+.text-warn { color: #EAB308; }
+.text-crit { color: #EF4444; }
+
+/* Panels & Flat Surface Blocks */
+.surface-block {
+  background-color: #181818;
+  border: 1px solid #262626;
+  border-radius: 2px;
+  padding: 8px 12px;
+}
+
+.surface-elevated {
+  background-color: #222222;
+  border: 1px solid #262626;
+  border-radius: 2px;
+  padding: 8px 12px;
+}
+
+.row-line {
+  background-color: #121212;
+  border-bottom: 1px solid #262626;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+.row-line:hover {
+  background-color: #181818;
+}
+
+/* Interactive Primitives: Buttons, Entries, Lists */
+button {
+  background-color: #181818;
+  color: #F1F1F1;
+  border: 1px solid #262626;
+  border-radius: 2px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-weight: 500;
+}
+
+button:hover {
+  background-color: #222222;
+  border-color: #525252;
+}
+
+button:active {
+  background-color: #262626;
+  border-color: #FF3600;
+}
+
+button:focus-visible {
+  outline: 1px solid #FF3600;
+  outline-offset: -1px;
+}
+
+button:disabled {
+  background-color: #121212;
+  color: #555555;
+  border-color: #1E1E1E;
+}
+
+button.accent-active {
+  background-color: #222222;
+  color: #F1F1F1;
+  border: 1px solid #FF3600;
+}
+
+button.state-on {
+  background-color: #16231B;
+  color: #22C55E;
+  border: 1px solid #22C55E;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+}
+
+button.state-off {
+  background-color: #181818;
+  color: #9A9A9A;
+  border: 1px solid #262626;
+  font-family: "JetBrains Mono", monospace;
+}
+
+button.danger-btn {
+  background-color: #181818;
+  color: #EF4444;
+  border: 1px solid #522222;
+  font-family: "JetBrains Mono", monospace;
+}
+
+button.danger-btn:hover {
+  background-color: #2A1414;
+  border-color: #FF3600;
+  color: #F1F1F1;
+}
+
+/* Sidebar Navigation Buttons */
+.nav-btn {
+  background-color: transparent;
+  border: none;
+  border-left: 2px solid transparent;
+  border-bottom: 1px solid #202020;
+  min-height: 34px;
+  padding: 0 12px;
+  color: #9A9A9A;
+}
+
+.nav-btn:hover {
+  background-color: #222222;
+  color: #F1F1F1;
+}
+
+.nav-btn-active {
+  background-color: #222222;
+  border-left: 2px solid #FF3600;
+  border-bottom: 1px solid #262626;
+  min-height: 34px;
+  padding: 0 12px;
+  color: #F1F1F1;
   font-weight: 600;
-  background-color: #171B26;
-  border: 1px solid #262C3D;
 }
 
-.gpio-pin-btn:hover {
-  border-color: #F4F5F7;
+/* Inputs */
+entry,
+passwordentry {
+  background-color: #121212;
+  color: #F1F1F1;
+  border: 1px solid #262626;
+  border-radius: 2px;
+  min-height: 32px;
+  padding: 0 8px;
 }
 
-.gpio-power-5v {
-  background-color: rgba(239, 68, 68, 0.20);
-  border-color: rgba(239, 68, 68, 0.55);
-  color: #FCA5A5;
+entry:focus-within,
+passwordentry:focus-within {
+  border-color: #FF3600;
+  outline: none;
 }
 
-.gpio-power-3v3 {
-  background-color: rgba(245, 158, 11, 0.20);
-  border-color: rgba(245, 158, 11, 0.55);
-  color: #FCD34D;
+/* ListBox (Command Palette, File Table, Process Table) */
+listbox {
+  background-color: #121212;
+  color: #F1F1F1;
 }
 
-.gpio-ground {
-  background-color: rgba(75, 85, 99, 0.30);
-  border-color: #4B5563;
-  color: #9CA3B5;
+listbox row {
+  min-height: 32px;
+  padding: 0 8px;
+  border-bottom: 1px solid #1C1C1C;
 }
 
-.gpio-i2c {
-  background-color: rgba(56, 189, 248, 0.18);
-  border-color: rgba(56, 189, 248, 0.50);
-  color: #7DD3FC;
+listbox row:hover {
+  background-color: #181818;
 }
 
-.gpio-spi {
-  background-color: rgba(168, 85, 247, 0.18);
-  border-color: rgba(168, 85, 247, 0.50);
-  color: #D8B4FE;
+listbox row:selected {
+  background-color: #222222;
+  color: #F1F1F1;
+  border-left: 2px solid #FF3600;
 }
 
-.gpio-uart {
-  background-color: rgba(20, 184, 166, 0.18);
-  border-color: rgba(20, 184, 166, 0.50);
-  color: #5EEAD4;
+listbox row:focus-visible {
+  outline: 1px solid #FF3600;
 }
 
-.gpio-pwm {
-  background-color: rgba(255, 46, 99, 0.18);
-  border-color: rgba(255, 46, 99, 0.50);
-  color: #FDA4AF;
+/* Flat Linear Sliders & Progress Bars */
+scale trough,
+progressbar trough {
+  background-color: #121212;
+  border: 1px solid #262626;
+  min-height: 8px;
 }
 
-.gpio-general {
-  background-color: rgba(34, 197, 94, 0.16);
-  border-color: rgba(34, 197, 94, 0.45);
-  color: #86EFAC;
+scale highlight,
+progressbar progress {
+  background-color: #FF3600;
+  min-height: 8px;
 }
 
-/* Status & Compatibility Pills */
-.berry-pill-optimal {
-  background-color: rgba(34, 197, 94, 0.18);
-  color: #4ADE80;
-  border-radius: 999px;
-  padding: 3px 10px;
+progressbar.bar-ok progress { background-color: #22C55E; }
+progressbar.bar-warn progress { background-color: #EAB308; }
+progressbar.bar-crit progress { background-color: #EF4444; }
+
+scale slider {
+  background-color: #F1F1F1;
+  border: 1px solid #525252;
+  min-width: 12px;
+  min-height: 18px;
+  margin: -5px 0;
+}
+
+separator {
+  background-color: #262626;
+  min-width: 1px;
+  min-height: 1px;
+}
+
+/* Terminal 28px Tab Bar & 32px Touch Strip */
+.term-tabbar {
+  background-color: #181818;
+  border-bottom: 1px solid #262626;
+  min-height: 28px;
+}
+
+.term-tab {
+  background-color: #181818;
+  color: #9A9A9A;
+  border: none;
+  border-right: 1px solid #262626;
+  min-height: 28px;
+  padding: 0 10px;
+  font-family: "JetBrains Mono", monospace;
   font-size: 11.5px;
-  font-weight: 700;
 }
 
-.berry-pill-good {
-  background-color: rgba(56, 189, 248, 0.18);
-  color: #7DD3FC;
-  border-radius: 999px;
-  padding: 3px 10px;
+.term-tab-active {
+  background-color: #222222;
+  color: #F1F1F1;
+  border: none;
+  border-right: 1px solid #262626;
+  border-top: 2px solid #FF3600;
+  min-height: 28px;
+  padding: 0 10px;
+  font-family: "JetBrains Mono", monospace;
   font-size: 11.5px;
-  font-weight: 700;
 }
 
-.berry-pill-limited {
-  background-color: rgba(245, 158, 11, 0.18);
-  color: #FBBF24;
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 11.5px;
-  font-weight: 700;
+.touch-key {
+  background-color: #181818;
+  color: #F1F1F1;
+  border: 1px solid #262626;
+  min-height: 32px;
+  padding: 0 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
 }
 
-.berry-pill-unsupported {
-  background-color: rgba(239, 68, 68, 0.18);
-  color: #F87171;
-  border-radius: 999px;
-  padding: 3px 10px;
-  font-size: 11.5px;
-  font-weight: 700;
+.touch-key-latched {
+  background-color: #222222;
+  color: #FF3600;
+  border: 1px solid #FF3600;
+  min-height: 32px;
+  padding: 0 8px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
 }
+
+/* Compact 40-Pin GPIO Header Cells (1024x600 fit) */
+.gpio-board {
+  background-color: #0E0E0E;
+  border: 1px solid #262626;
+  padding: 6px;
+}
+
+.gpio-cell {
+  min-height: 24px;
+  padding: 1px 6px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  background-color: #151515;
+  border: 1px solid #262626;
+  color: #F1F1F1;
+}
+
+.gpio-cell:hover { border-color: #525252; background-color: #222222; }
+.gpio-5v   { border-left: 3px solid #EF4444; color: #F1F1F1; }
+.gpio-3v3  { border-left: 3px solid #EAB308; color: #F1F1F1; }
+.gpio-gnd  { border-left: 3px solid #555555; color: #9A9A9A; }
+.gpio-i2c  { border-left: 3px solid #38BDF8; color: #F1F1F1; }
+.gpio-spi  { border-left: 3px solid #A855F7; color: #F1F1F1; }
+.gpio-uart { border-left: 3px solid #14B8A6; color: #F1F1F1; }
+.gpio-pwm  { border-left: 3px solid #FF3600; color: #F1F1F1; }
+.gpio-io   { border-left: 3px solid #22C55E; color: #F1F1F1; }

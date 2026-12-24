@@ -1,37 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <openbox_menu>
-  <menu id="root-menu" label="Berry">
-    <item label="App Launcher">
-      <action name="Execute" command="fuzzel" />
+  <menu id="root-menu" label="System">
+    <item label="Command Palette  [Super+Space]">
+      <action name="Execute" command="berry-launcher" />
     </item>
-    <item label="Terminal">
-      <action name="Execute" command="foot" />
+    <item label="Terminal  [Super+Enter]">
+      <action name="Execute" command="berry-term" />
     </item>
-    <item label="Files">
-      <action name="Execute" command="thunar" />
+    <item label="Files  [Super+E]">
+      <action name="Execute" command="berry-files" />
     </item>
-    <item label="Web Browser">
-      <action name="Execute" command="chromium" />
+    <item label="Process Monitor  [Super+M]">
+      <action name="Execute" command="berry-monitor" />
     </item>
     <separator />
-    <item label="Berry App Store">
-      <action name="Execute" command="berry-store" />
-    </item>
-    <item label="Settings &amp; Hardware Hub">
+    <item label="Hardware &amp; System Control">
       <action name="Execute" command="berry-settings" />
     </item>
-    <item label="40-Pin GPIO Viewer">
+    <item label="40-Pin GPIO Monitor">
       <action name="Execute" command="berry-settings --page gpio" />
     </item>
-    <item label="Display &amp; Scaling">
-      <action name="Execute" command="berry-settings --page display" />
-    </item>
-    <item label="Switch Workspace Mode">
-      <action name="Execute" command="berry-settings --page persona" />
+    <item label="Software Catalog">
+      <action name="Execute" command="berry-store" />
     </item>
     <separator />
-    <item label="Power &amp; Session...">
-      <action name="Execute" command="berry-power" />
+    <item label="Quick Controls &amp; Power">
+      <action name="Execute" command="berry-drawer" />
     </item>
   </menu>
 </openbox_menu>

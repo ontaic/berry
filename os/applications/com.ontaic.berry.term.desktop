@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+GenericName=Terminal Emulator
+Comment=Minimal 28px tabbed terminal with split panes and touch strip
+Exec=berry-term
+Icon=com.ontaic.berry.term
+Terminal=false
+Categories=System;TerminalEmulator;
+Keywords=terminal;shell;console;bash;ssh;
+StartupNotify=true

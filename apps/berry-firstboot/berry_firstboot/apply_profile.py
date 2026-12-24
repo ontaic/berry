@@ -47,20 +47,16 @@ def get_active_persona() -> str:
 
 
 def _swap_waybar_template(persona_id: str) -> Path:
+    _ = persona_id
     wb_src_dir = _resolve_waybar_dir()
-    template_map = {
-        "beginner": "config-beginner.jsonc",
-        "desktop": "config.jsonc",
-        "maker": "config-maker.jsonc",
-    }
-    src = wb_src_dir / template_map[persona_id]
+    src = wb_src_dir / "config.jsonc"
     USER_WAYBAR_DIR.mkdir(parents=True, exist_ok=True)
     dst = USER_WAYBAR_DIR / "config.jsonc"
     if src.exists():
         shutil.copyfile(src, dst)
     style_src = wb_src_dir / "style.css"
     style_dst = USER_WAYBAR_DIR / "style.css"
-    if style_src.exists() and not style_dst.exists():
+    if style_src.exists():
         shutil.copyfile(style_src, style_dst)
     return dst
 
