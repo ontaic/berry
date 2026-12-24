@@ -43,14 +43,17 @@ install -m 0644 "${REPO_ROOT}/apps/berry-settings/polkit/com.ontaic.berry.hardwa
     /usr/share/polkit-1/actions/com.ontaic.berry.hardware.policy
 
 echo "[4/5] Installing Berry apps (berry-settings, berry-firstboot, berry-store)..."
-pip3 install --break-system-packages --no-build-isolation --no-deps --force-reinstall \
+pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps --force-reinstall \
     "${REPO_ROOT}/apps/berry-settings" \
     "${REPO_ROOT}/apps/berry-firstboot" \
     "${REPO_ROOT}/apps/berry-store"
 
 echo "[5/5] Enabling greetd, NetworkManager, and Plymouth boot theme..."
-systemctl enable greetd.service
-systemctl enable NetworkManager.service
+for dm in lightdm gdm3 sddm; do
+    systemctl disable "${dm}.service" 2>/dev/null || true
+done
+systemctl enable --force greetd.service
+systemctl enable NetworkManager.service 2>/dev/null || true
 plymouth-set-default-theme -R berry || true
 
 echo "Done. Reboot your Raspberry Pi to enter Berry by Ontaic."

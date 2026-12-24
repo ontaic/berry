@@ -37,10 +37,10 @@ install -m 0644 "${BERRY_SRC}/apps/berry-settings/polkit/com.ontaic.berry.hardwa
 
 cp -r "${BERRY_SRC}/apps" "${ROOTFS_DIR}/opt/berry-apps"
 on_chroot << 'EOF'
-pip3 install --break-system-packages --no-build-isolation --no-deps /opt/berry-apps/berry-settings
-pip3 install --break-system-packages --no-build-isolation --no-deps /opt/berry-apps/berry-firstboot
-pip3 install --break-system-packages --no-build-isolation --no-deps /opt/berry-apps/berry-store
-systemctl enable greetd.service
+pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps /opt/berry-apps/berry-settings
+pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps /opt/berry-apps/berry-firstboot
+pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps /opt/berry-apps/berry-store
+systemctl enable --force greetd.service
 systemctl enable NetworkManager.service
 plymouth-set-default-theme berry || true
 EOF
