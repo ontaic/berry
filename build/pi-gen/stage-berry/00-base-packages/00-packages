@@ -15,7 +15,8 @@ plymouth
 plymouth-themes
 flatpak
 polkitd
-policykit-1-gnome
+lxpolkit
+xwayland
 dbus-user-session
 network-manager
 pulseaudio-utils
