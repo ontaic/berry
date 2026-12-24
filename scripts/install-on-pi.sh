@@ -53,6 +53,7 @@ for dm in lightdm gdm3 sddm; do
     systemctl disable "${dm}.service" 2>/dev/null || true
 done
 systemctl enable --force greetd.service
+systemctl set-default graphical.target
 systemctl enable NetworkManager.service 2>/dev/null || true
 plymouth-set-default-theme -R berry || true
 

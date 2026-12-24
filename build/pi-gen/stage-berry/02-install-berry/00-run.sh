@@ -41,6 +41,7 @@ pip3 install --break-system-packages --root-user-action=ignore --no-build-isolat
 pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps /opt/berry-apps/berry-firstboot
 pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps /opt/berry-apps/berry-store
 systemctl enable --force greetd.service
+systemctl set-default graphical.target
 systemctl enable NetworkManager.service
 plymouth-set-default-theme berry || true
 EOF
