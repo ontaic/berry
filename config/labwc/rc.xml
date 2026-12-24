@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <gap>2</gap>
+    <adaptiveSync>no</adaptiveSync>
+  </core>
+
+  <theme>
+    <name>BerryDark</name>
+    <cornerRadius>2</cornerRadius>
+    <font name="Inter" size="9" />
+    <dropShadows>no</dropShadows>
+  </theme>
+
+  <desktops>
+    <popupTime>800</popupTime>
+    <names>
+      <name>1</name>
+      <name>2</name>
+      <name>3</name>
+      <name>4</name>
+    </names>
+  </desktops>
+
+  <regions dropIndicator="yes">
+    <region name="left-half" x="0%" y="0%" width="50%" height="100%" />
+    <region name="right-half" x="50%" y="0%" width="50%" height="100%" />
+    <region name="main-60" x="0%" y="0%" width="60%" height="100%" />
+    <region name="side-40" x="60%" y="0%" width="40%" height="100%" />
+  </regions>
+
+  <snapping>
+    <range inner="10" outer="10" />
+    <topMaximize>yes</topMaximize>
+  </snapping>
+
+  <focus>
+    <followMouse>no</followMouse>
+    <raiseOnFocus>yes</raiseOnFocus>
+  </focus>
+
+  <libinput>
+    <device category="default">
+      <naturalScroll>no</naturalScroll>
+      <tap>yes</tap>
+      <accelSpeed>0.0</accelSpeed>
+    </device>
+  </libinput>
+
+  <keyboard>
+    <default />
+    <keybind key="W-Return">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="W-space">
+      <action name="Execute" command="fuzzel" />
+    </keybind>
+    <keybind key="W-d">
+      <action name="Execute" command="fuzzel" />
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute" command="thunar" />
+    </keybind>
+    <keybind key="W-comma">
+      <action name="Execute" command="berry-control-center" />
+    </keybind>
+    <keybind key="W-i">
+      <action name="Execute" command="berry-control-center" />
+    </keybind>
+    <keybind key="W-s">
+      <action name="Execute" command="berry-store" />
+    </keybind>
+    <keybind key="W-Escape">
+      <action name="Execute" command="berry-drawer" />
+    </keybind>
+    <keybind key="W-k">
+      <action name="Execute" command="/usr/local/bin/berry-osk" />
+    </keybind>
+    <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <keybind key="A-F4">
+      <action name="Close" />
+    </keybind>
+
+    <keybind key="W-1">
+      <action name="GoToDesktop" to="1" />
+      <action name="Execute" command="/usr/local/bin/berry-workspace --set-only 1" />
+    </keybind>
+    <keybind key="W-2">
+      <action name="GoToDesktop" to="2" />
+      <action name="Execute" command="/usr/local/bin/berry-workspace --set-only 2" />
+    </keybind>
+    <keybind key="W-3">
+      <action name="GoToDesktop" to="3" />
+      <action name="Execute" command="/usr/local/bin/berry-workspace --set-only 3" />
+    </keybind>
+    <keybind key="W-4">
+      <action name="GoToDesktop" to="4" />
+      <action name="Execute" command="/usr/local/bin/berry-workspace --set-only 4" />
+    </keybind>
+    <keybind key="W-S-1">
+      <action name="SendToDesktop" to="1" />
+    </keybind>
+    <keybind key="W-S-2">
+      <action name="SendToDesktop" to="2" />
+    </keybind>
+    <keybind key="W-S-3">
+      <action name="SendToDesktop" to="3" />
+    </keybind>
+    <keybind key="W-S-4">
+      <action name="SendToDesktop" to="4" />
+    </keybind>
+
+    <keybind key="W-Left">
+      <action name="SnapToEdge" direction="left" />
+    </keybind>
+    <keybind key="W-Right">
+      <action name="SnapToEdge" direction="right" />
+    </keybind>
+    <keybind key="W-bracketleft">
+      <action name="SnapToRegion" region="main-60" />
+    </keybind>
+    <keybind key="W-bracketright">
+      <action name="SnapToRegion" region="side-40" />
+    </keybind>
+    <keybind key="W-Up">
+      <action name="ToggleMaximize" />
+    </keybind>
+    <keybind key="W-Down">
+      <action name="Unmaximize" />
+    </keybind>
+    <keybind key="W-Tab">
+      <action name="NextWindow" />
+    </keybind>
+
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ +5%" />
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="pactl set-sink-volume @DEFAULT_SINK@ -5%" />
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="pactl set-sink-mute @DEFAULT_SINK@ toggle" />
+    </keybind>
+    <keybind key="XF86MonBrightnessUp">
+      <action name="Execute" command="brightnessctl set +5%" />
+    </keybind>
+    <keybind key="XF86MonBrightnessDown">
+      <action name="Execute" command="brightnessctl set 5%-" />
+    </keybind>
+  </keyboard>
+
+  <mouse>
+    <default />
+    <context name="Root">
+      <mousebind button="Right" action="Press">
+        <action name="ShowMenu" menu="root-menu" />
+      </mousebind>
+    </context>
+  </mouse>
+
+  <windowRules>
+    <windowRule identifier="com.ontaic.berry.drawer">
+      <serverDecoration>no</serverDecoration>
+    </windowRule>
+  </windowRules>
+</labwc_config>

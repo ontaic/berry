@@ -1,0 +1,174 @@
+/* Berry Waybar Stylesheet — Strictly Valid GTK3 CSS Importing tokens.css */
+@import "tokens.css";
+
+* {
+  border: none;
+  border-radius: 0;
+  min-height: 0;
+  box-shadow: none;
+  text-shadow: none;
+  background-image: none;
+  transition: none;
+}
+
+window#waybar {
+  background-color: @bg_secondary;
+  color: @text_primary;
+  border-bottom: 1px solid @border_subtle;
+  font-family: "Inter", "Manrope", "Cantarell", sans-serif;
+  font-size: 12px;
+}
+
+#custom-launcher {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  font-weight: bold;
+  color: @text_primary;
+  background-color: @bg_secondary;
+  border-right: 1px solid @border_subtle;
+  padding: 0 10px;
+}
+
+#custom-launcher:hover {
+  background-color: @bg_elevated;
+  color: @accent_color;
+}
+
+#custom-ws1,
+#custom-ws2,
+#custom-ws3,
+#custom-ws4 {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  color: @text_secondary;
+  background-color: @bg_secondary;
+  border-right: 1px solid @border_subtle;
+  padding: 0 10px;
+}
+
+#custom-ws1:hover,
+#custom-ws2:hover,
+#custom-ws3:hover,
+#custom-ws4:hover {
+  background-color: @bg_elevated;
+  color: @text_primary;
+}
+
+#custom-ws1.active,
+#custom-ws2.active,
+#custom-ws3.active,
+#custom-ws4.active {
+  background-color: @bg_elevated;
+  color: @text_primary;
+  font-weight: bold;
+  border-bottom: 2px solid @accent_color;
+}
+
+#custom-store {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: bold;
+  color: @text_secondary;
+  background-color: @bg_secondary;
+  border-right: 1px solid @border_subtle;
+  padding: 0 10px;
+}
+
+#custom-store:hover {
+  background-color: @bg_elevated;
+  color: @accent_color;
+}
+
+#taskbar button {
+  background-color: transparent;
+  color: @text_secondary;
+  padding: 0 10px;
+  border-right: 1px solid @border_subtle;
+}
+
+#taskbar button:hover {
+  background-color: @bg_elevated;
+  color: @text_primary;
+}
+
+#taskbar button.active {
+  background-color: @bg_elevated;
+  color: @text_primary;
+  border-bottom: 2px solid @border_active;
+}
+
+#custom-cpu_temp,
+#custom-ram,
+#custom-net,
+#custom-bat,
+#pulseaudio,
+#custom-osk,
+#clock,
+#custom-quick {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  color: @text_primary;
+  background-color: @bg_secondary;
+  border-left: 1px solid @border_subtle;
+  padding: 0 9px;
+}
+
+#custom-cpu_temp:hover,
+#custom-ram:hover,
+#custom-net:hover,
+#pulseaudio:hover,
+#custom-osk:hover,
+#custom-quick:hover {
+  background-color: @bg_elevated;
+}
+
+#custom-cpu_temp.ok {
+  color: @text_primary;
+}
+
+#custom-cpu_temp.warning {
+  color: @status_warn;
+}
+
+#custom-cpu_temp.critical {
+  color: @status_crit;
+  font-weight: bold;
+}
+
+#custom-ram {
+  color: @text_secondary;
+}
+
+#custom-net.ok {
+  color: @status_ok;
+}
+
+#custom-net.muted {
+  color: @text_muted;
+}
+
+#custom-bat.hidden {
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+#custom-osk {
+  color: @text_secondary;
+}
+
+#custom-osk:hover,
+#custom-quick:hover {
+  color: @accent_color;
+}
+
+#clock {
+  font-weight: bold;
+  padding: 0 10px;
+}
+
+#custom-quick {
+  font-weight: bold;
+  color: @accent_color;
+  padding: 0 10px;
+}

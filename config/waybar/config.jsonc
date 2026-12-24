@@ -1,0 +1,115 @@
+{
+  "name": "topbar",
+  "layer": "top",
+  "position": "top",
+  "height": 32,
+  "spacing": 0,
+  "modules-left": [
+    "custom/launcher",
+    "custom/ws1",
+    "custom/ws2",
+    "custom/ws3",
+    "custom/ws4",
+    "custom/store"
+  ],
+  "modules-center": [
+    "wlr/taskbar"
+  ],
+  "modules-right": [
+    "custom/cpu_temp",
+    "custom/ram",
+    "custom/net",
+    "custom/bat",
+    "pulseaudio",
+    "custom/osk",
+    "clock",
+    "custom/quick"
+  ],
+  "custom/launcher": {
+    "format": "[ :: ]",
+    "tooltip-format": "Applications & Search (Super+Space)",
+    "on-click": "fuzzel"
+  },
+  "custom/ws1": {
+    "exec": "/usr/local/bin/berry-workspace --get 1",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "on-click": "/usr/local/bin/berry-workspace 1"
+  },
+  "custom/ws2": {
+    "exec": "/usr/local/bin/berry-workspace --get 2",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "on-click": "/usr/local/bin/berry-workspace 2"
+  },
+  "custom/ws3": {
+    "exec": "/usr/local/bin/berry-workspace --get 3",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "on-click": "/usr/local/bin/berry-workspace 3"
+  },
+  "custom/ws4": {
+    "exec": "/usr/local/bin/berry-workspace --get 4",
+    "return-type": "json",
+    "interval": 5,
+    "signal": 8,
+    "on-click": "/usr/local/bin/berry-workspace 4"
+  },
+  "custom/store": {
+    "format": "STORE",
+    "tooltip-format": "1-Click App Store",
+    "on-click": "berry-store"
+  },
+  "wlr/taskbar": {
+    "format": "{title:.38}",
+    "tooltip-format": "{title}",
+    "on-click": "activate",
+    "on-click-middle": "close"
+  },
+  "custom/cpu_temp": {
+    "exec": "/usr/local/bin/berry-telemetry --cpu-temp",
+    "return-type": "json",
+    "interval": 3,
+    "on-click": "berry-control-center --tab hardware"
+  },
+  "custom/ram": {
+    "exec": "/usr/local/bin/berry-telemetry --ram",
+    "return-type": "json",
+    "interval": 4,
+    "on-click": "berry-control-center --tab updater"
+  },
+  "custom/net": {
+    "exec": "/usr/local/bin/berry-telemetry --net",
+    "return-type": "json",
+    "interval": 4,
+    "on-click": "berry-control-center --tab network"
+  },
+  "custom/bat": {
+    "exec": "/usr/local/bin/berry-telemetry --bat",
+    "return-type": "json",
+    "interval": 15,
+    "on-click": "berry-control-center --tab hardware"
+  },
+  "pulseaudio": {
+    "format": "VOL {volume}%",
+    "format-muted": "VOL MUTE",
+    "on-click": "berry-control-center --tab audio"
+  },
+  "custom/osk": {
+    "format": "OSK",
+    "tooltip-format": "Toggle On-Screen Keyboard",
+    "on-click": "/usr/local/bin/berry-osk"
+  },
+  "clock": {
+    "format": "{:%H:%M}",
+    "tooltip-format": "{:%A, %Y-%m-%d  %H:%M}"
+  },
+  "custom/quick": {
+    "format": "CFG",
+    "tooltip-format": "Quick Controls & Power",
+    "on-click": "berry-drawer"
+  }
+}

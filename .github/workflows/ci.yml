@@ -16,17 +16,17 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run unit tests & anti-slop design verification
+      - name: Run unit, GTK3/Waybar CSS, labwc XML, and anti-slop tests
         run: python3 -m unittest discover -s tests -v
 
       - name: Lint shell scripts with shellcheck
         run: |
           shellcheck \
-            os/labwc/autostart \
-            os/session/berry-session \
-            os/services/berry-perf-profile.sh \
-            os/services/berry-ws.sh \
-            os/services/berry-osk-toggle.sh \
-            os/services/berry-hw-helper \
-            build/scripts/build-image.sh \
-            scripts/install-on-pi.sh
+            install.sh \
+            config/labwc/autostart \
+            scripts/berry-session.sh \
+            scripts/workspace.sh \
+            scripts/osk-toggle.sh \
+            scripts/hw-helper.sh \
+            scripts/install-on-pi.sh \
+            build/scripts/build-image.sh

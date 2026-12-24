@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=App Store
+GenericName=1-Click Software Store
+Comment=Install and update curated Raspberry Pi apps via APT and Flatpak without terminal commands
+Exec=berry-store
+Icon=com.ontaic.berry.store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=apps;store;software;install;browser;firefox;chromium;office;media;
+StartupNotify=true

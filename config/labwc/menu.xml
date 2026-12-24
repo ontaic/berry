@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu>
+  <menu id="root-menu" label="Berry">
+    <item label="App Search  [Super+Space]">
+      <action name="Execute" command="fuzzel" />
+    </item>
+    <item label="Terminal  [Super+Enter]">
+      <action name="Execute" command="foot" />
+    </item>
+    <item label="File Manager  [Super+E]">
+      <action name="Execute" command="thunar" />
+    </item>
+    <separator />
+    <item label="1-Click App Store  [Super+S]">
+      <action name="Execute" command="berry-store" />
+    </item>
+    <item label="Control Center  [Super+,]">
+      <action name="Execute" command="berry-control-center" />
+    </item>
+    <item label="Network &amp; Wi-Fi">
+      <action name="Execute" command="berry-control-center --tab network" />
+    </item>
+    <item label="Display &amp; Rotation">
+      <action name="Execute" command="berry-control-center --tab display" />
+    </item>
+    <item label="On-Screen Keyboard  [Super+K]">
+      <action name="Execute" command="/usr/local/bin/berry-osk" />
+    </item>
+    <separator />
+    <item label="Quick Settings &amp; Power">
+      <action name="Execute" command="berry-drawer" />
+    </item>
+  </menu>
+</openbox_menu>

@@ -1,0 +1,70 @@
+/* Berry Flat GTK3 Override (Thunar, Polkit dialogs) — Imports Single Source of Truth tokens.css */
+@import "tokens.css";
+
+* {
+  box-shadow: none;
+  text-shadow: none;
+  background-image: none;
+  border-radius: 2px;
+}
+
+window,
+dialog,
+.background {
+  background-color: @bg_primary;
+  color: @text_primary;
+}
+
+headerbar,
+.titlebar,
+menubar,
+toolbar {
+  background-color: @bg_secondary;
+  color: @text_primary;
+  border-bottom: 1px solid @border_subtle;
+}
+
+.sidebar,
+placessidebar,
+placessidebar list {
+  background-color: @bg_secondary;
+  color: @text_primary;
+  border-right: 1px solid @border_subtle;
+}
+
+treeview.view,
+iconview,
+.view {
+  background-color: @bg_primary;
+  color: @text_primary;
+}
+
+treeview.view:selected,
+iconview:selected,
+row:selected {
+  background-color: @bg_elevated;
+  color: @text_primary;
+}
+
+button {
+  background-color: @bg_secondary;
+  color: @text_primary;
+  border: 1px solid @border_subtle;
+  padding: 4px 10px;
+}
+
+button:hover {
+  background-color: @bg_elevated;
+  border-color: @border_active;
+}
+
+entry {
+  background-color: @bg_primary;
+  color: @text_primary;
+  border: 1px solid @border_subtle;
+  padding: 4px 8px;
+}
+
+entry:focus {
+  border-color: @accent_color;
+}

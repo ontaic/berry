@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "berry-app-store"
+version = "1.0.0"
+description = "1-Click App Store for Berry OS (APT + Flathub ARM64, Zero Snap)"
+requires-python = ">=3.11"
+
+[project.scripts]
+berry-store = "app_store.main:main"
+
+[tool.setuptools]
+packages = ["app_store"]

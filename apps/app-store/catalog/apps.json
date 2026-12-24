@@ -1,0 +1,141 @@
+{
+  "version": "1.0.0",
+  "apps": [
+    {
+      "id": "firefox",
+      "name": "Firefox Web Browser",
+      "summary": "Fast, private web browser built natively for ARM64 Wayland.",
+      "category": "browsers",
+      "backend": "apt",
+      "ref": "firefox-esr"
+    },
+    {
+      "id": "chromium",
+      "name": "Chromium Web Browser",
+      "summary": "Hardware-accelerated open-source browser with Raspberry Pi video decode.",
+      "category": "browsers",
+      "backend": "apt",
+      "ref": "chromium"
+    },
+    {
+      "id": "vscodium",
+      "name": "VSCodium Code Editor",
+      "summary": "Full VS Code editing and extensions without Microsoft telemetry.",
+      "category": "dev",
+      "backend": "flatpak",
+      "ref": "com.vscodium.codium"
+    },
+    {
+      "id": "geany",
+      "name": "Geany Lightweight IDE",
+      "summary": "Instant-opening code editor for Python, C, C++, shell scripts, and HTML.",
+      "category": "dev",
+      "backend": "apt",
+      "ref": "geany"
+    },
+    {
+      "id": "thonny",
+      "name": "Thonny Python Studio",
+      "summary": "Beginner-friendly Python IDE with built-in Raspberry Pi Pico flashing.",
+      "category": "dev",
+      "backend": "apt",
+      "ref": "thonny"
+    },
+    {
+      "id": "kicad",
+      "name": "KiCad Electronics Design",
+      "summary": "Design schematics, custom Raspberry Pi HATs, and multi-layer PCBs.",
+      "category": "dev",
+      "backend": "apt",
+      "ref": "kicad"
+    },
+    {
+      "id": "vlc",
+      "name": "VLC Media Player",
+      "summary": "Plays almost any video file, network stream, audio playlist, or IP camera.",
+      "category": "media",
+      "backend": "apt",
+      "ref": "vlc"
+    },
+    {
+      "id": "mpv",
+      "name": "mpv Video Player",
+      "summary": "Ultra-lightweight Wayland video player with minimal RAM and CPU usage.",
+      "category": "media",
+      "backend": "apt",
+      "ref": "mpv"
+    },
+    {
+      "id": "gimp",
+      "name": "GIMP Image Studio",
+      "summary": "Edit photos, create icons, and design graphics with layers and masks.",
+      "category": "media",
+      "backend": "apt",
+      "ref": "gimp"
+    },
+    {
+      "id": "audacity",
+      "name": "Audacity Audio Editor",
+      "summary": "Record microphones, trim audio tracks, and export podcasts or music.",
+      "category": "media",
+      "backend": "apt",
+      "ref": "audacity"
+    },
+    {
+      "id": "libreoffice",
+      "name": "LibreOffice Suite",
+      "summary": "Documents, spreadsheets, and presentations compatible with Word, Excel, and PowerPoint.",
+      "category": "office",
+      "backend": "apt",
+      "ref": "libreoffice"
+    },
+    {
+      "id": "evince",
+      "name": "Document & PDF Viewer",
+      "summary": "Clean, fast reader for PDF manuals, datasheets, and e-books.",
+      "category": "office",
+      "backend": "apt",
+      "ref": "evince"
+    },
+    {
+      "id": "rpi-imager",
+      "name": "Raspberry Pi Imager",
+      "summary": "Write operating system images to microSD cards and USB drives.",
+      "category": "system",
+      "backend": "apt",
+      "ref": "rpi-imager"
+    },
+    {
+      "id": "gparted",
+      "name": "Disk & Partition Manager",
+      "summary": "Resize partitions and format USB drives, SD cards, and NVMe SSDs.",
+      "category": "system",
+      "backend": "apt",
+      "ref": "gparted"
+    },
+    {
+      "id": "syncthing",
+      "name": "Syncthing Folder Sync",
+      "summary": "Sync folders privately across your Pi, desktop, and phone with zero cloud fees.",
+      "category": "system",
+      "backend": "apt",
+      "ref": "syncthing"
+    },
+    {
+      "id": "btop",
+      "name": "System Resource Monitor (btop)",
+      "summary": "Detailed live view of CPU cores, temperature, memory, disks, and processes.",
+      "category": "system",
+      "backend": "apt",
+      "ref": "btop"
+    },
+    {
+      "id": "filezilla",
+      "name": "FileZilla SFTP Client",
+      "summary": "Drag-and-drop file transfer over SSH/SFTP and FTP.",
+      "category": "system",
+      "backend": "apt",
+      "ref": "filezilla"
+    }
+  ]
+}

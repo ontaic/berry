@@ -1,0 +1,43 @@
+#!/bin/sh
+# Berry OS — labwc Wayland session autostart
+
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/berry"
+mkdir -p "$CACHE_DIR"
+printf '1\n' > "$CACHE_DIR/workspace"
+
+dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP=wlroots 2>/dev/null || true
+
+# 1. PolicyKit graphical authentication agent (required for 1-click installs & Pi toggles)
+if ! pgrep -x lxpolkit >/dev/null 2>&1; then
+    for agent in \
+        /usr/bin/lxpolkit \
+        /usr/libexec/polkit-mate-authentication-agent-1 \
+        /usr/lib/aarch64-linux-gnu/polkit-gnome/polkit-gnome-authentication-agent-1 \
+        /usr/libexec/polkit-gnome-authentication-agent-1; do
+        if [ -x "$agent" ]; then
+            "$agent" >"$CACHE_DIR/polkit.log" 2>&1 &
+            break
+        fi
+    done
+fi
+
+# 2. Solid matte canvas (#0A0A0A + 1px #161616 grid dots)
+pkill -x swaybg 2>/dev/null || true
+if [ -f "$HOME/.config/berry/wallpaper.png" ]; then
+    swaybg -m fill -i "$HOME/.config/berry/wallpaper.png" >"$CACHE_DIR/swaybg.log" 2>&1 &
+else
+    swaybg -c '#0A0A0A' >"$CACHE_DIR/swaybg.log" 2>&1 &
+fi
+
+# 3. Restore saved display resolution / scale / rotation if configured
+if [ -x "$HOME/.config/berry/apply-display.sh" ]; then
+    "$HOME/.config/berry/apply-display.sh" >"$CACHE_DIR/display.log" 2>&1 &
+fi
+
+# 4. Wayland toast notifications
+pkill -x mako 2>/dev/null || true
+mako >"$CACHE_DIR/mako.log" 2>&1 &
+
+# 5. Top status bar & telemetry
+pkill -x waybar 2>/dev/null || true
+waybar -c "$HOME/.config/waybar/config.jsonc" -s "$HOME/.config/waybar/style.css" >"$CACHE_DIR/waybar.log" 2>&1 &
