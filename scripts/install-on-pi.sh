@@ -33,6 +33,8 @@ cp -r "${REPO_ROOT}/os/theme/gtk4/"* /etc/berry/gtk4/
 cp "${REPO_ROOT}/apps/berry-store/catalog/apps.json" /etc/berry/store/apps.json
 cp -r "${REPO_ROOT}/os/plymouth/berry/"* /usr/share/plymouth/themes/berry/
 install -m 0644 "${REPO_ROOT}/os/greetd/config.toml" /etc/greetd/config.toml
+AGREETY_BIN="$(command -v agreety || echo /usr/sbin/agreety)"
+sed -i "s|/usr/sbin/agreety|${AGREETY_BIN}|g" /etc/greetd/config.toml
 
 echo "[3/5] Installing session launcher and hardened hardware services..."
 install -m 0755 "${REPO_ROOT}/os/session/berry-session" /usr/local/bin/berry-session

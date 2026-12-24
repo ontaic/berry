@@ -43,5 +43,7 @@ pip3 install --break-system-packages --root-user-action=ignore --no-build-isolat
 systemctl enable --force greetd.service
 systemctl set-default graphical.target
 systemctl enable NetworkManager.service
+AGREETY_BIN="$(command -v agreety || echo /usr/sbin/agreety)"
+sed -i "s|/usr/sbin/agreety|${AGREETY_BIN}|g" /etc/greetd/config.toml
 plymouth-set-default-theme berry || true
 EOF
