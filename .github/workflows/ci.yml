@@ -25,6 +25,7 @@ jobs:
             install.sh \
             config/labwc/autostart \
             scripts/berry-session.sh \
+            scripts/berry-greetd-prepare.sh \
             scripts/toggle-start-menu.sh \
             scripts/open-settings.sh \
             scripts/open-browser.sh \

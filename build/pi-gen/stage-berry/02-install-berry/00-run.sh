@@ -22,7 +22,9 @@ chmod 0755 "${ROOTFS_DIR}/etc/berry/repo/config/labwc/autostart" "${ROOTFS_DIR}/
 cp "${BERRY_SRC}/config/labwc/themerc" "${ROOTFS_DIR}/usr/share/themes/BerryDark/openbox-3/themerc"
 cp "${BERRY_SRC}/scripts/applications/"*.desktop "${ROOTFS_DIR}/usr/share/applications/"
 
-install -m 0755 "${BERRY_SRC}/scripts/berry-session.sh"     "${ROOTFS_DIR}/usr/local/bin/berry-session"
+install -m 0755 "${BERRY_SRC}/scripts/berry-session.sh"         "${ROOTFS_DIR}/usr/local/bin/berry-session"
+install -m 0755 "${BERRY_SRC}/scripts/berry-greetd-prepare.sh"  "${ROOTFS_DIR}/usr/local/bin/berry-greetd-prepare"
+install -m 0644 "${BERRY_SRC}/scripts/berry-greetd-prepare.service" "${ROOTFS_DIR}/etc/systemd/system/berry-greetd-prepare.service"
 install -m 0755 "${BERRY_SRC}/scripts/toggle-start-menu.sh" "${ROOTFS_DIR}/usr/local/bin/berry-start-menu"
 install -m 0755 "${BERRY_SRC}/scripts/hw-health.py"         "${ROOTFS_DIR}/usr/local/bin/berry-hw-health"
 install -m 0755 "${BERRY_SRC}/scripts/open-settings.sh"     "${ROOTFS_DIR}/usr/local/bin/berry-open-settings"
@@ -53,6 +55,10 @@ command = "${AGREETY_BIN} --cmd /usr/local/bin/berry-session"
 user = "_greetd"
 GREET
 
+for dm in lightdm gdm3 sddm lxdm; do
+    systemctl disable "${dm}.service" 2>/dev/null || true
+done
+systemctl enable berry-greetd-prepare.service
 systemctl enable --force greetd.service
 systemctl set-default graphical.target
 systemctl enable NetworkManager.service

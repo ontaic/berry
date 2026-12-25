@@ -57,6 +57,7 @@ VERIFIED_PACKAGES=(
     squeekboard
     swaybg
     swaylock
+    greetd
     lxpolkit
     lxtask
     btop
@@ -142,7 +143,9 @@ $SUDO install -d /usr/local/bin /usr/share/themes/BerryDark/openbox-3 /usr/share
 $SUDO ln -sf "${REPO_ROOT}" /etc/berry/repo
 $SUDO cp "${REPO_ROOT}/config/labwc/themerc" /usr/share/themes/BerryDark/openbox-3/themerc
 
-$SUDO install -m 0755 "${REPO_ROOT}/scripts/berry-session.sh"     /usr/local/bin/berry-session
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/berry-session.sh"         /usr/local/bin/berry-session
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/berry-greetd-prepare.sh"  /usr/local/bin/berry-greetd-prepare
+$SUDO install -m 0644 "${REPO_ROOT}/scripts/berry-greetd-prepare.service" /etc/systemd/system/berry-greetd-prepare.service
 $SUDO install -m 0755 "${REPO_ROOT}/scripts/toggle-start-menu.sh" /usr/local/bin/berry-start-menu
 $SUDO install -m 0755 "${REPO_ROOT}/scripts/hw-health.py"         /usr/local/bin/berry-hw-health
 $SUDO install -m 0755 "${REPO_ROOT}/scripts/open-settings.sh"     /usr/local/bin/berry-open-settings
@@ -169,26 +172,14 @@ if [ "$TARGET_USER" != "root" ] && [ ! -d "${TARGET_HOME}/pi-apps" ]; then
     fi
 fi
 
-echo "[6/6] Verifying Wayland graphical boot session..."
-if ! systemctl is-enabled lightdm.service >/dev/null 2>&1 && command -v greetd >/dev/null 2>&1; then
-    AGREETY_BIN="$(command -v agreety || echo /usr/sbin/agreety)"
-    $SUDO install -d /etc/greetd
-    if [ "$TARGET_USER" != "root" ]; then
-        $SUDO tee /etc/greetd/config.toml >/dev/null <<EOF
-[terminal]
-vt = 7
-
-[initial_session]
-command = "/usr/local/bin/berry-session"
-user = "${TARGET_USER}"
-
-[default_session]
-command = "${AGREETY_BIN} --cmd /usr/local/bin/berry-session"
-user = "_greetd"
-EOF
-    fi
-    $SUDO systemctl enable --force greetd.service
-fi
+echo "[6/6] Enabling automatic boot into Berry Wayland desktop (disabling LightDM Debian greeter)..."
+for dm in lightdm gdm3 sddm lxdm; do
+    $SUDO systemctl disable "${dm}.service" 2>/dev/null || true
+done
+$SUDO /usr/local/bin/berry-greetd-prepare
+$SUDO systemctl daemon-reload
+$SUDO systemctl enable berry-greetd-prepare.service
+$SUDO systemctl enable --force greetd.service
 $SUDO systemctl set-default graphical.target
 
 chmod 0755 "${REPO_ROOT}/config/labwc/autostart"
