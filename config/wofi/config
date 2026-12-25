@@ -1,0 +1,12 @@
+show=drun
+location=bottom_left
+xoffset=4
+yoffset=-4
+width=540
+height=480
+allow_images=true
+image_size=24
+insensitive=true
+hide_scroll=false
+no_actions=true
+prompt=Search apps, categories, settings & power...

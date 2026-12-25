@@ -1,4 +1,4 @@
-/* Berry Waybar Stylesheet — Strictly Valid GTK3 CSS Importing tokens.css */
+/* 40px Docked Bottom Taskbar — Strictly Valid GTK3 CSS Importing tokens.css */
 @import "tokens.css";
 
 * {
@@ -12,78 +12,72 @@
 }
 
 window#waybar {
-  background-color: @bg_secondary;
+  background-color: @bg_panel;
   color: @text_primary;
-  border-bottom: 1px solid @border_subtle;
-  font-family: "Inter", "Manrope", "Cantarell", sans-serif;
-  font-size: 12px;
+  border-top: 1px solid @border_subtle;
+  font-family: "Inter", "FontAwesome", "Cantarell", sans-serif;
+  font-size: 13px;
 }
 
-#custom-launcher {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 12px;
-  font-weight: bold;
+/* 44px Start Button */
+#custom-start {
+  min-width: 44px;
+  font-family: "FontAwesome", "Inter", sans-serif;
+  font-size: 17px;
   color: @text_primary;
-  background-color: @bg_secondary;
-  border-right: 1px solid @border_subtle;
-  padding: 0 10px;
+  background-color: transparent;
+  border-radius: 4px;
+  margin: 2px 2px 2px 4px;
+  padding: 0;
 }
 
-#custom-launcher:hover {
+#custom-start:hover {
   background-color: @bg_elevated;
-  color: @accent_color;
+  color: @accent;
 }
 
-#custom-ws1,
-#custom-ws2,
-#custom-ws3,
-#custom-ws4 {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 12px;
+#custom-start:active {
+  background-color: @bg_active;
+}
+
+/* 36x36px Pinned Quick-Launch Icons with 4px gap */
+#custom-ql_files,
+#custom-ql_browser,
+#custom-ql_store,
+#custom-ql_term,
+#custom-ql_settings {
+  min-width: 36px;
+  min-height: 36px;
+  font-family: "FontAwesome", "Inter", sans-serif;
+  font-size: 15px;
   color: @text_secondary;
-  background-color: @bg_secondary;
-  border-right: 1px solid @border_subtle;
-  padding: 0 10px;
+  background-color: transparent;
+  border-radius: 4px;
+  margin: 2px 2px;
+  padding: 0;
 }
 
-#custom-ws1:hover,
-#custom-ws2:hover,
-#custom-ws3:hover,
-#custom-ws4:hover {
+#custom-ql_files:hover,
+#custom-ql_browser:hover,
+#custom-ql_store:hover,
+#custom-ql_term:hover,
+#custom-ql_settings:hover {
   background-color: @bg_elevated;
   color: @text_primary;
 }
 
-#custom-ws1.active,
-#custom-ws2.active,
-#custom-ws3.active,
-#custom-ws4.active {
-  background-color: @bg_elevated;
-  color: @text_primary;
-  font-weight: bold;
-  border-bottom: 2px solid @accent_color;
+#custom-ql_settings {
+  margin-right: 6px;
 }
 
-#custom-store {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11px;
-  font-weight: bold;
-  color: @text_secondary;
-  background-color: @bg_secondary;
-  border-right: 1px solid @border_subtle;
-  padding: 0 10px;
-}
-
-#custom-store:hover {
-  background-color: @bg_elevated;
-  color: @accent_color;
-}
-
+/* Window Tasklist (wlr/taskbar) */
 #taskbar button {
   background-color: transparent;
   color: @text_secondary;
+  border-radius: 4px;
+  margin: 2px 2px;
   padding: 0 10px;
-  border-right: 1px solid @border_subtle;
+  border-bottom: 2px solid transparent;
 }
 
 #taskbar button:hover {
@@ -92,83 +86,80 @@ window#waybar {
 }
 
 #taskbar button.active {
-  background-color: @bg_elevated;
+  background-color: @bg_active;
   color: @text_primary;
-  border-bottom: 2px solid @border_active;
+  font-weight: 600;
+  border-bottom: 2px solid @accent;
 }
 
-#custom-cpu_temp,
-#custom-ram,
-#custom-net,
-#custom-bat,
+#taskbar button.minimized {
+  color: @text_disabled;
+}
+
+/* Right System Tray & Controls */
+#tray,
 #pulseaudio,
+#custom-health,
 #custom-osk,
-#clock,
-#custom-quick {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 11.5px;
+#clock {
+  background-color: transparent;
   color: @text_primary;
-  background-color: @bg_secondary;
-  border-left: 1px solid @border_subtle;
-  padding: 0 9px;
+  border-radius: 4px;
+  margin: 2px 2px;
+  padding: 0 8px;
 }
 
-#custom-cpu_temp:hover,
-#custom-ram:hover,
-#custom-net:hover,
 #pulseaudio:hover,
+#custom-health:hover,
 #custom-osk:hover,
-#custom-quick:hover {
+#clock:hover {
   background-color: @bg_elevated;
 }
 
-#custom-cpu_temp.ok {
-  color: @text_primary;
+#custom-health {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
 }
 
-#custom-cpu_temp.warning {
-  color: @status_warn;
-}
-
-#custom-cpu_temp.critical {
-  color: @status_crit;
-  font-weight: bold;
-}
-
-#custom-ram {
+#custom-health.ok {
   color: @text_secondary;
 }
 
-#custom-net.ok {
-  color: @status_ok;
+#custom-health.warning {
+  color: @status_warn;
+  font-weight: 600;
 }
 
-#custom-net.muted {
-  color: @text_muted;
-}
-
-#custom-bat.hidden {
-  padding: 0;
-  border: none;
-  min-width: 0;
+#custom-health.critical {
+  color: @status_err;
+  background-color: @bg_elevated;
+  border: 1px solid @status_err;
+  font-weight: bold;
 }
 
 #custom-osk {
+  font-family: "FontAwesome", "Inter", sans-serif;
+  font-size: 14px;
   color: @text_secondary;
 }
 
-#custom-osk:hover,
-#custom-quick:hover {
-  color: @accent_color;
-}
-
 #clock {
-  font-weight: bold;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  color: @text_primary;
   padding: 0 10px;
 }
 
-#custom-quick {
-  font-weight: bold;
-  color: @accent_color;
-  padding: 0 10px;
+/* 8px Far-Right Show Desktop Sliver */
+#custom-showdesktop {
+  min-width: 8px;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  border-left: 1px solid @border_subtle;
+  background-color: transparent;
+}
+
+#custom-showdesktop:hover {
+  background-color: @bg_active;
 }

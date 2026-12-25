@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Customize Theme & Accent
+Comment=Switch Berry dark/light theme and accent color live
+Exec=/usr/local/bin/berry-customize
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=theme;accent;dark;color;customize;

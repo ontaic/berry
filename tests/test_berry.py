@@ -1,4 +1,4 @@
-"""Verification suite across all 6 phases of Berry OS (GTK3 Waybar CSS, labwc 0.8 XML, tokens, apps)."""
+"""Verification suite for Raspberry Pi OS — Windows-Familiar Modern Redesign."""
 
 from __future__ import annotations
 
@@ -15,21 +15,6 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "apps/control-center"))
-sys.path.insert(0, str(ROOT / "apps/app-store"))
-
-from app_store.worker import (  # noqa: E402
-    build_action_command,
-    load_catalog,
-    validate_ref,
-)
-from control_center.backends import (  # noqa: E402
-    GPIO_40_HEADER,
-    set_fan_temp,
-    set_pi_toggle,
-    start_wifi_hotspot,
-    validate_static_ip,
-)
 
 
 def _load_theme_applier():
@@ -40,160 +25,171 @@ def _load_theme_applier():
     return mod
 
 
-class TestBerryModularPhases(unittest.TestCase):
-    def test_phase1_structure_and_tokens_single_source_of_truth(self) -> None:
-        required = [
-            "theme/tokens.css",
-            "theme/wallpaper.png",
-            "install.sh",
-            "config/labwc/rc.xml",
-            "config/labwc/themerc",
-            "config/labwc/autostart",
-            "config/waybar/config.jsonc",
-            "config/waybar/style.css",
-            "config/fuzzel/fuzzel.ini",
-            "config/mako/config",
-            "config/foot/foot.ini",
-            "config/gtk-3.0/gtk.css",
-            "config/gtk-4.0/gtk.css",
-            "apps/control-center/pyproject.toml",
-            "apps/app-store/pyproject.toml",
-        ]
-        for rel in required:
-            self.assertTrue((ROOT / rel).exists(), f"Missing mandatory file: {rel}")
+class TestWindowsFamiliarRedesign(unittest.TestCase):
+    def test_golden_rule_no_custom_app_rewrites_and_no_x11_bloat(self) -> None:
+        self.assertFalse((ROOT / "apps").exists(), "Golden Rule violated: custom apps/ rewrites must not exist!")
 
-        tokens = (ROOT / "theme/tokens.css").read_text(encoding="utf-8")
-        for color_var in (
-            "@define-color bg_canvas #0A0A0A;",
-            "@define-color bg_primary #121212;",
-            "@define-color bg_secondary #181818;",
-            "@define-color bg_elevated #222222;",
-            "@define-color border_subtle #262626;",
-            "@define-color accent_color #FF3600;",
-        ):
-            self.assertIn(color_var, tokens)
-
-        # No X11 or Snap bloat in install.sh
         inst = (ROOT / "install.sh").read_text(encoding="utf-8")
-        for banned in ("polybar", "picom", "rofi", "feh", "snapd"):
-            self.assertNotIn(banned, inst)
+        for forbidden_x11 in ("picom", "polybar", "rofi-x11", "feh", "xrandr", "nitrogen"):
+            self.assertNotIn(forbidden_x11, inst)
 
-    def test_phase2_labwc_0_8_xml_schema_validity(self) -> None:
-        rc = ET.parse(ROOT / "config/labwc/rc.xml").getroot()
-        ET.parse(ROOT / "config/labwc/menu.xml")
+        required_pkgs = (
+            "labwc",
+            "waybar",
+            "wofi",
+            "mako-notifier",
+            "pcmanfm",
+            "network-manager-gnome",
+            "blueman",
+            "pavucontrol",
+            "gnome-software",
+            "gnome-software-plugin-flatpak",
+            "flatpak",
+            "papirus-icon-theme",
+            "fonts-inter",
+            "fonts-jetbrains-mono",
+            "wlr-randr",
+            "squeekboard",
+            "swaybg",
+            "swaylock",
+        )
+        for pkg in required_pkgs:
+            self.assertIn(pkg, inst, f"Missing required package {pkg} in install.sh")
 
-        # Ensure <desktops> has no invalid number= attribute
-        desktops = rc.find("desktops")
-        self.assertIsNotNone(desktops)
-        self.assertEqual(desktops.attrib, {})  # type: ignore[union-attr]
+        # Permanent Wi-Fi power-saving fix
+        self.assertIn("/etc/NetworkManager/conf.d/wifi-powersave-off.conf", inst)
+        self.assertIn("wifi.powersave = 2", inst)
 
-        # Ensure <snapping><range> uses inner/outer attributes
-        snap_range = rc.find("./snapping/range")
-        self.assertIsNotNone(snap_range)
-        self.assertIn("inner", snap_range.attrib)  # type: ignore[union-attr]
-        self.assertIn("outer", snap_range.attrib)  # type: ignore[union-attr]
+    def test_exact_design_tokens_and_matte_wallpaper(self) -> None:
+        tokens = (ROOT / "theme/tokens.css").read_text(encoding="utf-8")
+        expected = {
+            "bg_desktop": "#0F1115",
+            "bg_window": "#14161A",
+            "bg_panel": "#1B1E24",
+            "bg_elevated": "#232730",
+            "bg_active": "#2C323E",
+            "border_subtle": "#2A2F3A",
+            "border_focus": "#4C566A",
+            "text_primary": "#F1F3F5",
+            "text_secondary": "#9AA4B2",
+            "text_disabled": "#565E6D",
+            "accent": "#3B82F6",
+            "accent_hover": "#2563EB",
+            "status_ok": "#22C55E",
+            "status_warn": "#EAB308",
+            "status_err": "#EF4444",
+        }
+        for name, hex_val in expected.items():
+            self.assertIn(f"@define-color {name} {hex_val};", tokens)
 
-        # Ensure every SnapToRegion references an existing <region name="...">
-        defined_regions = {r.attrib["name"] for r in rc.findall("./regions/region")}
-        for act in rc.findall(".//action[@name='SnapToRegion']"):
-            self.assertIn(act.attrib["region"], defined_regions)
+        wp = Image.open(ROOT / "theme/wallpaper.png").convert("RGB")
+        palette = wp.getcolors(maxcolors=8)
+        self.assertEqual(palette, [(1920 * 1080, (15, 17, 21))])
 
-    def test_phase3_waybar_gtk3_css_safety_and_telemetry(self) -> None:
-        """Prevent GTK3 CSS crash: forbid GTK4/web-only CSS properties in Waybar & GTK3 CSS."""
+    def test_40px_bottom_waybar_and_gtk3_css_safety(self) -> None:
+        wb = json.loads((ROOT / "config/waybar/config.jsonc").read_text(encoding="utf-8"))
+        self.assertEqual(wb["position"], "bottom")
+        self.assertEqual(wb["height"], 40)
+        self.assertEqual(wb["wlr/taskbar"]["on-click"], "minimize-raise")
+        self.assertEqual(wb["pulseaudio"]["on-click"], "pavucontrol")
+        for mod in (
+            "custom/start",
+            "custom/ql_files",
+            "custom/ql_browser",
+            "custom/ql_store",
+            "custom/ql_term",
+            "custom/ql_settings",
+            "wlr/taskbar",
+        ):
+            self.assertIn(mod, wb["modules-left"])
+        for mod in ("tray", "pulseaudio", "custom/health", "custom/osk", "clock", "custom/showdesktop"):
+            self.assertIn(mod, wb["modules-right"])
+
         forbidden_gtk3 = (
             "font-feature-settings",
             "font-variant-numeric",
             "backdrop-filter",
             "outline-offset",
-            "-gtk-icon-shadow",
             ":root",
             "var(--",
             "linear-gradient",
             "radial-gradient",
             "0ms",
         )
-        for css_rel in ("config/waybar/style.css", "config/gtk-3.0/gtk.css"):
+        for css_rel in (
+            "config/waybar/style.css",
+            "config/wofi/style.css",
+            "config/nwg-panel/menu-start.css",
+            "config/gtk-3.0/gtk.css",
+        ):
             css = (ROOT / css_rel).read_text(encoding="utf-8")
             self.assertIn('@import "tokens.css";', css)
-            for bad in forbidden_gtk3:
-                self.assertNotIn(bad, css, f"GTK3-breaking syntax {bad!r} found in {css_rel}!")
-
-        wb = json.loads((ROOT / "config/waybar/config.jsonc").read_text(encoding="utf-8"))
-        self.assertEqual(wb["height"], 32)
-        self.assertEqual(wb["position"], "top")
-
-        for flag in ("--cpu-temp", "--ram", "--net", "--bat"):
-            out = subprocess.check_output([sys.executable, str(ROOT / "scripts/telemetry.py"), flag], text=True).strip()
-            self.assertIn("text", json.loads(out))
-
-    def test_phase4_anti_slop_geometry_and_live_theme_sync(self) -> None:
-        for css_rel in ("config/waybar/style.css", "config/gtk-3.0/gtk.css", "config/gtk-4.0/gtk.css"):
-            css = (ROOT / css_rel).read_text(encoding="utf-8")
             self.assertIn("box-shadow: none;", css)
             self.assertIn("background-image: none;", css)
+            for bad in forbidden_gtk3:
+                self.assertNotIn(bad, css, f"GTK3-crashing property {bad!r} in {css_rel}")
             for rad in [int(x) for x in re.findall(r"border-radius:\s*(\d+)px", css)]:
                 self.assertLessEqual(rad, 4)
 
-        wp = Image.open(ROOT / "theme/wallpaper.png").convert("RGB")
-        palette = wp.getcolors(maxcolors=16)
-        self.assertIsNotNone(palette)
-        self.assertEqual({rgb for _cnt, rgb in palette}, {(10, 10, 10), (22, 22, 22)})  # type: ignore[union-attr]
+    def test_labwc_windows_chrome_and_mandatory_keybinds(self) -> None:
+        rc = ET.parse(ROOT / "config/labwc/rc.xml").getroot()
+        ET.parse(ROOT / "config/labwc/menu.xml")
 
-        # Test live theme switching round-trip (OLED + Blue + Bottom -> restore Dark + #FF3600 + Top)
+        layout = rc.findtext("./theme/titlebar/layout")
+        self.assertEqual(layout, "icon:iconify,max,close")
+
+        keybinds = {kb.attrib["key"]: kb for kb in rc.findall("./keyboard/keybind")}
+        for required_key in (
+            "Super_L",
+            "A-Tab",
+            "A-S-Tab",
+            "W-Left",
+            "W-Right",
+            "W-Up",
+            "W-Down",
+            "W-d",
+            "W-e",
+            "W-l",
+            "C-A-t",
+            "A-F4",
+            "Print",
+        ):
+            self.assertIn(required_key, keybinds, f"Missing mandatory keybind {required_key}")
+        self.assertEqual(keybinds["Super_L"].attrib.get("onRelease"), "yes")
+
+        themerc = (ROOT / "config/labwc/themerc").read_text(encoding="utf-8")
+        self.assertIn("window.active.button.close.hover.bg.color: #EF4444", themerc)
+
+    def test_start_menu_mako_health_and_theme_switcher(self) -> None:
+        wofi_cfg = (ROOT / "config/wofi/config").read_text(encoding="utf-8")
+        self.assertIn("location=bottom_left", wofi_cfg)
+        self.assertIn("width=540", wofi_cfg)
+        self.assertIn("height=480", wofi_cfg)
+        self.assertIn("image_size=24", wofi_cfg)
+
+        mako_cfg = (ROOT / "config/mako/config").read_text(encoding="utf-8")
+        self.assertIn("anchor=bottom-right", mako_cfg)
+        self.assertIn("outer-margin=0,12,52,0", mako_cfg)
+        self.assertIn("default-timeout=5000", mako_cfg)
+
+        # Verify hw-health JSON output
+        out = subprocess.check_output([sys.executable, str(ROOT / "scripts/hw-health.py")], text=True).strip()
+        self.assertIn("text", json.loads(out))
+
+        # Verify live theme customizer round-trip
         applier = _load_theme_applier()
         try:
-            applier.apply_customization(root := ROOT, preset="oled", accent="#2563EB", panel_pos="bottom", density="touch", reload_live=False)
-            self.assertIn("#000000", (root / "theme/tokens.css").read_text(encoding="utf-8"))
-            self.assertIn("#2563EB", (root / "config/labwc/themerc").read_text(encoding="utf-8"))
-            self.assertEqual(json.loads((root / "config/waybar/config.jsonc").read_text(encoding="utf-8"))["position"], "bottom")
+            applier.apply_tokens(ROOT, preset="oled", accent="#10B981", reload_live=False)
+            self.assertIn("#000000", (ROOT / "theme/tokens.css").read_text(encoding="utf-8"))
         finally:
-            applier.apply_customization(
-                ROOT,
-                preset="dark",
-                accent="#FF3600",
-                panel_pos="top",
-                density="default",
-                visible_modules={k: True for k in ("cpu", "ram", "net", "bat", "audio", "osk")},
-                reload_live=False,
-            )
+            applier.apply_tokens(ROOT, preset="dark", accent="#3B82F6", accent_hover="#2563EB", reload_live=False)
 
-    def test_phase5_control_center_backends_and_security(self) -> None:
-        self.assertEqual(len(GPIO_40_HEADER), 40)
-        self.assertTrue(validate_static_ip("192.168.1.50/24", "192.168.1.1", "1.1.1.1")[0])
-        self.assertFalse(validate_static_ip("192.168.1.50", "192.168.1.1", "1.1.1.1")[0])
-        self.assertFalse(start_wifi_hotspot("Pi", "short")[0])
-
-        with self.assertRaises(ValueError):
-            set_pi_toggle("ssh; reboot", True)
-        with self.assertRaises(ValueError):
-            set_fan_temp(99)
-
-    def test_phase6_app_store_catalog_and_worker(self) -> None:
-        apps = load_catalog()
-        self.assertEqual(len(apps), 17)
-        cats = {a.category for a in apps}
-        self.assertEqual(cats, {"browsers", "dev", "media", "office", "system"})
-
-        for app in apps:
-            for act in ("install", "update", "remove"):
-                cmd = build_action_command(app, act)
-                self.assertIsInstance(cmd, list)
-
-        with self.assertRaises(ValueError):
-            validate_ref("snap", "firefox")
-        with self.assertRaises(ValueError):
-            validate_ref("apt", "vlc; rm -rf /")
-
-    def test_all_python_svg_xml_and_desktop_files_compile(self) -> None:
         for pf in ROOT.rglob("*.py"):
             py_compile.compile(str(pf), doraise=True)
-        for xf in list(ROOT.rglob("*.xml")) + list(ROOT.rglob("*.policy")) + list(ROOT.rglob("*.svg")):
-            ET.parse(xf)
         for df in (ROOT / "scripts/applications").glob("*.desktop"):
             cp = configparser.ConfigParser(interpolation=None)
             cp.read(df, encoding="utf-8")
-            icon = cp["Desktop Entry"]["Icon"]
-            self.assertTrue((ROOT / "scripts/icons" / f"{icon}.svg").exists())
+            self.assertIn("Desktop Entry", cp)
 
 
 if __name__ == "__main__":

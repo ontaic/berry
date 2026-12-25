@@ -1,15 +1,24 @@
-font=Inter 10.5
-background-color=#181818
-text-color=#F1F1F1
-border-color=#262626
-border-size=1
-border-radius=2
-padding=8
+font=Inter 10
+anchor=bottom-right
+outer-margin=0,12,52,0
 margin=8
-width=300
-default-timeout=4000
-on-button-left=dismiss
+width=320
+padding=12
+background-color=#1B1E24
+text-color=#F1F3F5
+border-color=#2A2F3A
+border-size=1
+border-radius=4
+default-timeout=5000
+on-button-left=invoke-default-action
+on-button-right=dismiss
 
 [urgency=high]
-border-color=#FF3600
+border-size=2
+border-color=#EF4444
+default-timeout=0
+
+[urgency=critical]
+border-size=2
+border-color=#EF4444
 default-timeout=0

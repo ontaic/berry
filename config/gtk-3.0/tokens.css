@@ -1,19 +1,16 @@
-/* Berry OS — Single Source of Truth Design Tokens (GTK3 + GTK4 Compatible)
- * @meta preset=dark
- * @meta panel_position=top
- * @meta panel_height=32
- */
-
-@define-color bg_canvas #0A0A0A;
-@define-color bg_primary #121212;
-@define-color bg_secondary #181818;
-@define-color bg_elevated #222222;
-@define-color border_subtle #262626;
-@define-color border_active #525252;
-@define-color text_primary #F1F1F1;
-@define-color text_secondary #9A9A9A;
-@define-color text_muted #555555;
-@define-color accent_color #FF3600;
+/* Single Source of Truth Design Tokens (GTK3 & GTK4 Compatible) */
+@define-color bg_desktop #0F1115;
+@define-color bg_window #14161A;
+@define-color bg_panel #1B1E24;
+@define-color bg_elevated #232730;
+@define-color bg_active #2C323E;
+@define-color border_subtle #2A2F3A;
+@define-color border_focus #4C566A;
+@define-color text_primary #F1F3F5;
+@define-color text_secondary #9AA4B2;
+@define-color text_disabled #565E6D;
+@define-color accent #3B82F6;
+@define-color accent_hover #2563EB;
 @define-color status_ok #22C55E;
 @define-color status_warn #EAB308;
-@define-color status_crit #EF4444;
+@define-color status_err #EF4444;

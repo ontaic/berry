@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Berry OS — Idempotent Wayland Desktop Installer & Config Symlinker
-# Supports Raspberry Pi OS / Debian ARM64 (Bookworm & Trixie).
-# Safe to run as `sudo ./install.sh` or `./install.sh`.
+# Raspberry Pi OS — Windows-Familiar Modern Redesign Installer
+# Idempotent: installs verified Debian/Pi OS ARM64 packages, disables Wi-Fi powersave,
+# configures Flathub + Pi-Apps, backs up old configs, and symlinks ~/.config/.
 
 set -euo pipefail
 
@@ -17,7 +17,7 @@ fi
 
 TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 if [ -z "$TARGET_HOME" ] || [ ! -d "$TARGET_HOME" ]; then
-    echo "ERROR: Could not resolve home directory for user '$TARGET_USER'" >&2
+    echo "ERROR: Cannot resolve home directory for '$TARGET_USER'" >&2
     exit 1
 fi
 
@@ -29,77 +29,84 @@ run_as_user() {
     fi
 }
 
-echo "[1/6] Installing native Wayland stack & system backends (zero X11/Snap bloat)..."
+echo "[1/6] Installing verified native Wayland & desktop packages via apt..."
 $SUDO apt-get update
 
-CORE_PACKAGES=(
+VERIFIED_PACKAGES=(
     labwc
-    greetd
     waybar
-    fuzzel
+    wofi
     mako-notifier
-    foot
-    swaybg
-    wlr-randr
-    kanshi
-    wayvnc
-    thunar
-    thunar-volman
-    gvfs-backends
-    udisks2
-    lxpolkit
-    xwayland
-    dbus-user-session
+    libnotify-bin
+    pcmanfm
     network-manager
-    wireless-tools
-    rfkill
+    network-manager-gnome
+    blueman
     bluez
+    pavucontrol
     pulseaudio-utils
-    brightnessctl
-    wl-clipboard
-    grim
-    slurp
-    wtype
+    gnome-software
+    gnome-software-plugin-flatpak
     flatpak
-    polkitd
     papirus-icon-theme
     adwaita-icon-theme
     fonts-inter
     fonts-jetbrains-mono
+    fonts-font-awesome
+    wlr-randr
+    squeekboard
+    swaybg
+    swaylock
+    lxpolkit
+    lxtask
+    btop
+    foot
+    grim
+    slurp
+    wl-clipboard
+    wtype
+    brightnessctl
     python3
     python3-gi
-    python3-pip
-    python3-setuptools
-    python3-wheel
     gir1.2-gtk-4.0
-    gpiod
 )
-$SUDO apt-get install -y "${CORE_PACKAGES[@]}"
+$SUDO apt-get install -y "${VERIFIED_PACKAGES[@]}"
 
-# Optional packages that vary between Debian Bookworm and Trixie
-for opt_pkg in wvkbd fonts-manrope wireplumber pipewire-pulse chromium firefox-esr; do
+# Install native Raspberry Pi Control Centre plugins & optional packages when available in repo
+for opt_pkg in rpcc rc-gui pipanel raindrop rasputin nwg-menu wvkbd firefox-esr chromium wireplumber pipewire-pulse greetd; do
     if apt-cache show "$opt_pkg" >/dev/null 2>&1; then
         $SUDO apt-get install -y "$opt_pkg" || true
     fi
 done
 
-echo "[2/6] Backing up existing user configs and creating modular symlinks in ${TARGET_HOME}/.config..."
+echo "[2/6] Applying system-level networking fix (Disable Wi-Fi Power Saving permanently)..."
+$SUDO install -d /etc/NetworkManager/conf.d
+$SUDO tee /etc/NetworkManager/conf.d/wifi-powersave-off.conf >/dev/null <<'EOF'
+[connection]
+wifi.powersave = 2
+EOF
+$SUDO systemctl enable NetworkManager.service 2>/dev/null || true
+$SUDO systemctl reload NetworkManager.service 2>/dev/null || true
+$SUDO systemctl enable bluetooth.service 2>/dev/null || true
+
+echo "[3/6] Syncing theme/tokens.css and backing up + symlinking ${TARGET_HOME}/.config..."
+python3 "${REPO_ROOT}/scripts/theme-apply.py" --sync-only
+
 TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP_DIR="${TARGET_HOME}/.config/berry-backup-${TIMESTAMP}"
 BACKUP_CREATED=0
 
-run_as_user mkdir -p "${TARGET_HOME}/.config" \
-                     "${TARGET_HOME}/.config/berry" \
+run_as_user mkdir -p "${TARGET_HOME}/.config/berry" \
                      "${TARGET_HOME}/.local/share/themes/BerryDark/openbox-3" \
-                     "${TARGET_HOME}/.cache/berry"
+                     "${TARGET_HOME}/.local/share/themes/BerryDark/labwc" \
+                     "${TARGET_HOME}/.cache/berry" \
+                     "${TARGET_HOME}/Pictures/Screenshots"
 
-link_config() {
+link_item() {
     local src="$1"
     local dst="$2"
     if [ -L "$dst" ]; then
-        local cur
-        cur="$(readlink "$dst" || true)"
-        if [ "$cur" = "$src" ]; then
+        if [ "$(readlink "$dst" || true)" = "$src" ]; then
             return 0
         fi
         run_as_user rm -f "$dst"
@@ -113,67 +120,61 @@ link_config() {
     run_as_user ln -s "$src" "$dst"
 }
 
-link_config "${REPO_ROOT}/theme/tokens.css"      "${TARGET_HOME}/.config/berry/tokens.css"
-link_config "${REPO_ROOT}/theme/wallpaper.png"   "${TARGET_HOME}/.config/berry/wallpaper.png"
-link_config "${REPO_ROOT}/config/labwc"          "${TARGET_HOME}/.config/labwc"
-link_config "${REPO_ROOT}/config/waybar"         "${TARGET_HOME}/.config/waybar"
-link_config "${REPO_ROOT}/config/fuzzel"         "${TARGET_HOME}/.config/fuzzel"
-link_config "${REPO_ROOT}/config/mako"           "${TARGET_HOME}/.config/mako"
-link_config "${REPO_ROOT}/config/foot"           "${TARGET_HOME}/.config/foot"
-link_config "${REPO_ROOT}/config/gtk-3.0"        "${TARGET_HOME}/.config/gtk-3.0"
-link_config "${REPO_ROOT}/config/gtk-4.0"        "${TARGET_HOME}/.config/gtk-4.0"
-link_config "${REPO_ROOT}/config/labwc/themerc"  "${TARGET_HOME}/.local/share/themes/BerryDark/openbox-3/themerc"
+link_item "${REPO_ROOT}/theme/tokens.css"     "${TARGET_HOME}/.config/berry/tokens.css"
+link_item "${REPO_ROOT}/theme/wallpaper.png"  "${TARGET_HOME}/.config/berry/wallpaper.png"
+link_item "${REPO_ROOT}/config/labwc"         "${TARGET_HOME}/.config/labwc"
+link_item "${REPO_ROOT}/config/waybar"        "${TARGET_HOME}/.config/waybar"
+link_item "${REPO_ROOT}/config/wofi"          "${TARGET_HOME}/.config/wofi"
+link_item "${REPO_ROOT}/config/nwg-panel"     "${TARGET_HOME}/.config/nwg-panel"
+link_item "${REPO_ROOT}/config/mako"          "${TARGET_HOME}/.config/mako"
+link_item "${REPO_ROOT}/config/foot"          "${TARGET_HOME}/.config/foot"
+link_item "${REPO_ROOT}/config/gtk-3.0"       "${TARGET_HOME}/.config/gtk-3.0"
+link_item "${REPO_ROOT}/config/gtk-4.0"       "${TARGET_HOME}/.config/gtk-4.0"
+link_item "${REPO_ROOT}/config/labwc/themerc" "${TARGET_HOME}/.local/share/themes/BerryDark/openbox-3/themerc"
+link_item "${REPO_ROOT}/config/labwc/themerc" "${TARGET_HOME}/.local/share/themes/BerryDark/labwc/themerc"
 
 if [ "$BACKUP_CREATED" -eq 1 ]; then
     echo "  Backed up previous configs to ${BACKUP_DIR}"
 fi
 
-echo "[3/6] Installing helper scripts, PolicyKit policy, icons, and .desktop launchers..."
-$SUDO install -d /usr/local/bin /usr/local/libexec \
-                 /usr/share/polkit-1/actions \
-                 /usr/share/themes/BerryDark/openbox-3 \
-                 /usr/share/icons/hicolor/scalable/apps \
-                 /usr/share/applications \
-                 /etc/berry
-
+echo "[4/6] Installing launcher helpers and Start Menu actions..."
+$SUDO install -d /usr/local/bin /usr/share/themes/BerryDark/openbox-3 /usr/share/applications /etc/berry
 $SUDO ln -sf "${REPO_ROOT}" /etc/berry/repo
 $SUDO cp "${REPO_ROOT}/config/labwc/themerc" /usr/share/themes/BerryDark/openbox-3/themerc
 
-$SUDO install -m 0755 "${REPO_ROOT}/scripts/berry-session.sh" /usr/local/bin/berry-session
-$SUDO install -m 0755 "${REPO_ROOT}/scripts/telemetry.py"     /usr/local/bin/berry-telemetry
-$SUDO install -m 0755 "${REPO_ROOT}/scripts/workspace.sh"     /usr/local/bin/berry-workspace
-$SUDO install -m 0755 "${REPO_ROOT}/scripts/osk-toggle.sh"    /usr/local/bin/berry-osk
-$SUDO install -m 0755 "${REPO_ROOT}/scripts/theme-apply.py"   /usr/local/bin/berry-theme-apply
-$SUDO install -m 0755 "${REPO_ROOT}/scripts/hw-helper.sh"     /usr/local/libexec/berry-hw-helper
-$SUDO install -m 0644 "${REPO_ROOT}/scripts/polkit/com.ontaic.berry.hardware.policy" \
-    /usr/share/polkit-1/actions/com.ontaic.berry.hardware.policy
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/berry-session.sh"     /usr/local/bin/berry-session
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/toggle-start-menu.sh" /usr/local/bin/berry-start-menu
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/hw-health.py"         /usr/local/bin/berry-hw-health
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/open-settings.sh"     /usr/local/bin/berry-open-settings
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/open-browser.sh"      /usr/local/bin/berry-open-browser
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/open-terminal.sh"     /usr/local/bin/berry-open-terminal
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/open-taskmgr.sh"      /usr/local/bin/berry-open-taskmgr
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/show-desktop.sh"      /usr/local/bin/berry-show-desktop
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/osk-toggle.sh"        /usr/local/bin/berry-osk
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/screenshot.sh"        /usr/local/bin/berry-screenshot
+$SUDO install -m 0755 "${REPO_ROOT}/scripts/theme-apply.py"       /usr/local/bin/berry-customize
 
-$SUDO cp "${REPO_ROOT}/scripts/icons/"*.svg /usr/share/icons/hicolor/scalable/apps/
+# Clean up any legacy custom app desktop entries
+$SUDO rm -f /usr/share/applications/com.ontaic.berry.*.desktop
 $SUDO cp "${REPO_ROOT}/scripts/applications/"*.desktop /usr/share/applications/
-$SUDO gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
 $SUDO update-desktop-database /usr/share/applications 2>/dev/null || true
 
-echo "[4/6] Installing Berry Control Center & 1-Click App Store..."
-$SUDO pip3 install --break-system-packages --root-user-action=ignore --no-build-isolation --no-deps --force-reinstall \
-    "${REPO_ROOT}/apps/control-center" \
-    "${REPO_ROOT}/apps/app-store"
-
-echo "[5/6] Configuring Flathub ARM64 repository and user hardware permissions..."
+echo "[5/6] Configuring Flathub ARM64 & Pi-Apps 1-Click Stores..."
 $SUDO flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo 2>/dev/null || true
 
-if [ "$TARGET_USER" != "root" ]; then
-    for grp in video render input audio bluetooth plugdev netdev gpio i2c spi dialout; do
-        if getent group "$grp" >/dev/null 2>&1; then
-            $SUDO usermod -aG "$grp" "$TARGET_USER" 2>/dev/null || true
-        fi
-    done
+if [ "$TARGET_USER" != "root" ] && [ ! -d "${TARGET_HOME}/pi-apps" ]; then
+    if command -v wget >/dev/null 2>&1 || command -v curl >/dev/null 2>&1; then
+        echo "  Installing Pi-Apps for '${TARGET_USER}'..."
+        run_as_user bash -c 'wget -qO- https://raw.githubusercontent.com/Botspot/pi-apps/master/install | bash' || true
+    fi
 fi
 
-echo "[6/6] Configuring VT7 Wayland graphical boot (greetd) & NetworkManager..."
-AGREETY_BIN="$(command -v agreety || echo /usr/sbin/agreety)"
-$SUDO install -d /etc/greetd
-if [ "$TARGET_USER" != "root" ]; then
-    $SUDO tee /etc/greetd/config.toml >/dev/null <<EOF
+echo "[6/6] Verifying Wayland graphical boot session..."
+if ! systemctl is-enabled lightdm.service >/dev/null 2>&1 && command -v greetd >/dev/null 2>&1; then
+    AGREETY_BIN="$(command -v agreety || echo /usr/sbin/agreety)"
+    $SUDO install -d /etc/greetd
+    if [ "$TARGET_USER" != "root" ]; then
+        $SUDO tee /etc/greetd/config.toml >/dev/null <<EOF
 [terminal]
 vt = 7
 
@@ -185,24 +186,10 @@ user = "${TARGET_USER}"
 command = "${AGREETY_BIN} --cmd /usr/local/bin/berry-session"
 user = "_greetd"
 EOF
-else
-    $SUDO tee /etc/greetd/config.toml >/dev/null <<EOF
-[terminal]
-vt = 7
-
-[default_session]
-command = "${AGREETY_BIN} --cmd /usr/local/bin/berry-session"
-user = "_greetd"
-EOF
+    fi
+    $SUDO systemctl enable --force greetd.service
 fi
-
-for dm in lightdm gdm3 sddm; do
-    $SUDO systemctl disable "${dm}.service" 2>/dev/null || true
-done
-$SUDO systemctl enable --force greetd.service
 $SUDO systemctl set-default graphical.target
-$SUDO systemctl enable NetworkManager.service 2>/dev/null || true
-$SUDO systemctl enable bluetooth.service 2>/dev/null || true
 
 chmod 0755 "${REPO_ROOT}/config/labwc/autostart"
-echo "Berry OS installed and symlinked cleanly for user '${TARGET_USER}'. Run 'sudo reboot' to start."
+echo "Done. Reboot ('sudo reboot') to launch your Windows-familiar Wayland desktop."

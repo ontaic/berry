@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lock Screen
+Comment=Lock current Wayland desktop session
+Exec=swaylock -f -c 0F1115
+Icon=system-lock-screen
+Terminal=false
+Categories=System;
+Keywords=lock;screen;security;

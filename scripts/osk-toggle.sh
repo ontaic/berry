@@ -1,20 +1,16 @@
 #!/bin/sh
-# Toggle Wayland On-Screen Keyboard (wvkbd / squeekboard)
-
+# Toggle Wayland On-Screen Keyboard (squeekboard or wvkbd)
 set -eu
-
-if pgrep -x wvkbd-mobintl >/dev/null 2>&1; then
-    pkill -x wvkbd-mobintl
-    exit 0
-fi
-if pgrep -x squeekboard >/dev/null 2>&1; then
-    pkill -x squeekboard
-    exit 0
-fi
+for proc in squeekboard wvkbd-mobintl; do
+    if pgrep -x "$proc" >/dev/null 2>&1; then
+        pkill -x "$proc"
+        exit 0
+    fi
+done
 
 if command -v wvkbd-mobintl >/dev/null 2>&1; then
-    wvkbd-mobintl -L 220 --bg 121212ff --fg 181818ff --fg-sp 222222ff \
-        --press ff3600ff --press-sp ff3600ff --text f1f1f1ff --text-sp f1f1f1ff &
+    wvkbd-mobintl -L 220 --bg 14161aff --fg 1b1e24ff --fg-sp 232730ff \
+        --press 3b82f6ff --press-sp 3b82f6ff --text f1f3f5ff --text-sp f1f3f5ff &
     exit 0
 fi
 
@@ -22,5 +18,3 @@ if command -v squeekboard >/dev/null 2>&1; then
     squeekboard &
     exit 0
 fi
-
-notify-send "On-Screen Keyboard" "Install 'wvkbd' via App Store or apt." 2>/dev/null || true

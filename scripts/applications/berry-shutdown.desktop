@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Shut Down Raspberry Pi
+Comment=Power off Raspberry Pi safely
+Exec=systemctl poweroff
+Icon=system-shutdown
+Terminal=false
+Categories=System;
+Keywords=shutdown;poweroff;halt;off;

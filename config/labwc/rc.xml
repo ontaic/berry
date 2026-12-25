@@ -2,36 +2,22 @@
 <labwc_config>
   <core>
     <decoration>server</decoration>
-    <gap>2</gap>
+    <gap>0</gap>
     <adaptiveSync>no</adaptiveSync>
   </core>
 
   <theme>
     <name>BerryDark</name>
-    <cornerRadius>2</cornerRadius>
-    <font name="Inter" size="9" />
+    <cornerRadius>4</cornerRadius>
+    <font name="Inter" size="10" weight="semibold" />
     <dropShadows>no</dropShadows>
+    <titlebar>
+      <layout>icon:iconify,max,close</layout>
+    </titlebar>
   </theme>
 
-  <desktops>
-    <popupTime>800</popupTime>
-    <names>
-      <name>1</name>
-      <name>2</name>
-      <name>3</name>
-      <name>4</name>
-    </names>
-  </desktops>
-
-  <regions dropIndicator="yes">
-    <region name="left-half" x="0%" y="0%" width="50%" height="100%" />
-    <region name="right-half" x="50%" y="0%" width="50%" height="100%" />
-    <region name="main-60" x="0%" y="0%" width="60%" height="100%" />
-    <region name="side-40" x="60%" y="0%" width="40%" height="100%" />
-  </regions>
-
   <snapping>
-    <range inner="10" outer="10" />
+    <range inner="12" outer="12" />
     <topMaximize>yes</topMaximize>
   </snapping>
 
@@ -50,89 +36,48 @@
 
   <keyboard>
     <default />
-    <keybind key="W-Return">
-      <action name="Execute" command="foot" />
+    <keybind key="Super_L" onRelease="yes">
+      <action name="Execute" command="/usr/local/bin/berry-start-menu" />
     </keybind>
-    <keybind key="W-space">
-      <action name="Execute" command="fuzzel" />
+    <keybind key="A-Tab">
+      <action name="NextWindow" />
     </keybind>
-    <keybind key="W-d">
-      <action name="Execute" command="fuzzel" />
+    <keybind key="A-S-Tab">
+      <action name="PreviousWindow" />
     </keybind>
-    <keybind key="W-e">
-      <action name="Execute" command="thunar" />
-    </keybind>
-    <keybind key="W-comma">
-      <action name="Execute" command="berry-control-center" />
-    </keybind>
-    <keybind key="W-i">
-      <action name="Execute" command="berry-control-center" />
-    </keybind>
-    <keybind key="W-s">
-      <action name="Execute" command="berry-store" />
-    </keybind>
-    <keybind key="W-Escape">
-      <action name="Execute" command="berry-drawer" />
-    </keybind>
-    <keybind key="W-k">
-      <action name="Execute" command="/usr/local/bin/berry-osk" />
-    </keybind>
-    <keybind key="W-q">
-      <action name="Close" />
-    </keybind>
-    <keybind key="A-F4">
-      <action name="Close" />
-    </keybind>
-
-    <keybind key="W-1">
-      <action name="GoToDesktop" to="1" />
-      <action name="Execute" command="/usr/local/bin/berry-workspace --set-only 1" />
-    </keybind>
-    <keybind key="W-2">
-      <action name="GoToDesktop" to="2" />
-      <action name="Execute" command="/usr/local/bin/berry-workspace --set-only 2" />
-    </keybind>
-    <keybind key="W-3">
-      <action name="GoToDesktop" to="3" />
-      <action name="Execute" command="/usr/local/bin/berry-workspace --set-only 3" />
-    </keybind>
-    <keybind key="W-4">
-      <action name="GoToDesktop" to="4" />
-      <action name="Execute" command="/usr/local/bin/berry-workspace --set-only 4" />
-    </keybind>
-    <keybind key="W-S-1">
-      <action name="SendToDesktop" to="1" />
-    </keybind>
-    <keybind key="W-S-2">
-      <action name="SendToDesktop" to="2" />
-    </keybind>
-    <keybind key="W-S-3">
-      <action name="SendToDesktop" to="3" />
-    </keybind>
-    <keybind key="W-S-4">
-      <action name="SendToDesktop" to="4" />
-    </keybind>
-
     <keybind key="W-Left">
       <action name="SnapToEdge" direction="left" />
     </keybind>
     <keybind key="W-Right">
       <action name="SnapToEdge" direction="right" />
     </keybind>
-    <keybind key="W-bracketleft">
-      <action name="SnapToRegion" region="main-60" />
-    </keybind>
-    <keybind key="W-bracketright">
-      <action name="SnapToRegion" region="side-40" />
-    </keybind>
     <keybind key="W-Up">
       <action name="ToggleMaximize" />
     </keybind>
     <keybind key="W-Down">
       <action name="Unmaximize" />
+      <action name="Iconify" />
     </keybind>
-    <keybind key="W-Tab">
-      <action name="NextWindow" />
+    <keybind key="W-d">
+      <action name="ToggleShowDesktop" />
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute" command="pcmanfm" />
+    </keybind>
+    <keybind key="W-l">
+      <action name="Execute" command="swaylock -f -c 0F1115" />
+    </keybind>
+    <keybind key="C-A-t">
+      <action name="Execute" command="/usr/local/bin/berry-open-terminal" />
+    </keybind>
+    <keybind key="W-Return">
+      <action name="Execute" command="/usr/local/bin/berry-open-terminal" />
+    </keybind>
+    <keybind key="A-F4">
+      <action name="Close" />
+    </keybind>
+    <keybind key="Print">
+      <action name="Execute" command="/usr/local/bin/berry-screenshot" />
     </keybind>
 
     <keybind key="XF86AudioRaiseVolume">
@@ -160,10 +105,4 @@
       </mousebind>
     </context>
   </mouse>
-
-  <windowRules>
-    <windowRule identifier="com.ontaic.berry.drawer">
-      <serverDecoration>no</serverDecoration>
-    </windowRule>
-  </windowRules>
 </labwc_config>

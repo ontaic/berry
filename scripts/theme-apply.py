@@ -1,266 +1,257 @@
 #!/usr/bin/env python3
-"""Live Theme, Accent, Panel Position, Density & Telemetry Module Customizer.
+"""Live Theme & Accent Switcher for Berry Desktop (`berry-customize`).
 
-Updates `theme/tokens.css` (Single Source of Truth) and propagates the palette
-and layout to Waybar, labwc, fuzzel, mako, and foot live without rebooting.
+Updates `theme/tokens.css` (Single Source of Truth), syncs `tokens.css` into
+Waybar, Wofi, nwg-panel, GTK3, and GTK4, updates labwc/mako/foot, and reloads live.
 """
 
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import re
 import subprocess
-import time
+import sys
 from pathlib import Path
 
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 PRESETS: dict[str, dict[str, str]] = {
     "dark": {
-        "bg_canvas": "#0A0A0A",
-        "bg_primary": "#121212",
-        "bg_secondary": "#181818",
-        "bg_elevated": "#222222",
-        "border_subtle": "#262626",
-        "border_active": "#525252",
-        "text_primary": "#F1F1F1",
-        "text_secondary": "#9A9A9A",
-        "text_muted": "#555555",
+        "bg_desktop": "#0F1115",
+        "bg_window": "#14161A",
+        "bg_panel": "#1B1E24",
+        "bg_elevated": "#232730",
+        "bg_active": "#2C323E",
+        "border_subtle": "#2A2F3A",
+        "border_focus": "#4C566A",
+        "text_primary": "#F1F3F5",
+        "text_secondary": "#9AA4B2",
+        "text_disabled": "#565E6D",
     },
     "oled": {
-        "bg_canvas": "#000000",
-        "bg_primary": "#050505",
-        "bg_secondary": "#0C0C0C",
-        "bg_elevated": "#161616",
-        "border_subtle": "#1F1F1F",
-        "border_active": "#454545",
-        "text_primary": "#FFFFFF",
-        "text_secondary": "#A0A0A0",
-        "text_muted": "#505050",
+        "bg_desktop": "#000000",
+        "bg_window": "#08090C",
+        "bg_panel": "#101217",
+        "bg_elevated": "#181B22",
+        "bg_active": "#222630",
+        "border_subtle": "#222630",
+        "border_focus": "#434C5E",
+        "text_primary": "#F8FAFC",
+        "text_secondary": "#94A3B8",
+        "text_disabled": "#475569",
     },
     "light": {
-        "bg_canvas": "#EAEAEA",
-        "bg_primary": "#F7F7F7",
-        "bg_secondary": "#EFEFEF",
+        "bg_desktop": "#E5E9F0",
+        "bg_window": "#F8FAFC",
+        "bg_panel": "#EEF2F6",
         "bg_elevated": "#FFFFFF",
-        "border_subtle": "#D4D4D4",
-        "border_active": "#8A8A8A",
-        "text_primary": "#141414",
-        "text_secondary": "#525252",
-        "text_muted": "#8A8A8A",
+        "bg_active": "#E2E8F0",
+        "border_subtle": "#CBD5E1",
+        "border_focus": "#64748B",
+        "text_primary": "#0F172A",
+        "text_secondary": "#475569",
+        "text_disabled": "#94A3B8",
     },
 }
 
+ACCENTS: tuple[tuple[str, str, str], ...] = (
+    ("Blue (Default)", "#3B82F6", "#2563EB"),
+    ("Emerald", "#10B981", "#059669"),
+    ("Indigo", "#6366F1", "#4F46E5"),
+    ("Amber", "#F59E0B", "#D97706"),
+    ("Crimson", "#EF4444", "#DC2626"),
+)
 
-def resolve_repo_root() -> Path:
+
+def resolve_repo() -> Path:
     local = Path(__file__).resolve().parents[1]
     if (local / "theme" / "tokens.css").exists():
         return local
-    etc_link = Path("/etc/berry/repo")
-    if etc_link.exists():
-        return etc_link.resolve()
+    etc_repo = Path("/etc/berry/repo")
+    if etc_repo.exists():
+        return etc_repo.resolve()
     return local
 
 
-def parse_current_tokens(tokens_path: Path) -> tuple[dict[str, str], dict[str, str]]:
-    colors: dict[str, str] = dict(PRESETS["dark"])
-    colors["accent_color"] = "#FF3600"
-    colors["status_ok"] = "#22C55E"
-    colors["status_warn"] = "#EAB308"
-    colors["status_crit"] = "#EF4444"
-    meta = {
-        "preset": "dark",
-        "panel_position": "top",
-        "panel_height": "32",
-    }
-    if not tokens_path.exists():
-        return (colors, meta)
-
-    for line in tokens_path.read_text(encoding="utf-8").splitlines():
-        s = line.strip()
-        if s.startswith("* @meta ") and "=" in s:
-            k, v = s.replace("* @meta ", "", 1).split("=", 1)
-            meta[k.strip()] = v.strip()
-        elif s.startswith("@define-color "):
-            parts = s.rstrip(";").split()
-            if len(parts) == 3:
-                colors[parts[1]] = parts[2]
-    return (colors, meta)
+def read_tokens(tokens_path: Path) -> dict[str, str]:
+    vals = dict(PRESETS["dark"])
+    vals.update(
+        {
+            "accent": "#3B82F6",
+            "accent_hover": "#2563EB",
+            "status_ok": "#22C55E",
+            "status_warn": "#EAB308",
+            "status_err": "#EF4444",
+        }
+    )
+    if tokens_path.exists():
+        for line in tokens_path.read_text(encoding="utf-8").splitlines():
+            s = line.strip()
+            if s.startswith("@define-color "):
+                parts = s.rstrip(";").split()
+                if len(parts) == 3:
+                    vals[parts[1]] = parts[2]
+    return vals
 
 
-def apply_customization(
-    repo_root: Path | None = None,
+def apply_tokens(
+    repo: Path | None = None,
     preset: str | None = None,
     accent: str | None = None,
-    panel_pos: str | None = None,
-    density: str | None = None,
-    visible_modules: dict[str, bool] | None = None,
+    accent_hover: str | None = None,
     reload_live: bool = True,
 ) -> None:
-    root = repo_root or resolve_repo_root()
-    tokens_path = root / "theme" / "tokens.css"
-    colors, meta = parse_current_tokens(tokens_path)
+    root = repo or resolve_repo()
+    t_path = root / "theme" / "tokens.css"
+    vals = read_tokens(t_path)
 
     if preset in PRESETS:
-        meta["preset"] = preset
-        colors.update(PRESETS[preset])
-
+        vals.update(PRESETS[preset])
     if accent and HEX_RE.match(accent):
-        colors["accent_color"] = accent.upper()
+        vals["accent"] = accent.upper()
+        vals["accent_hover"] = (accent_hover or accent).upper()
 
-    if panel_pos in ("top", "bottom"):
-        meta["panel_position"] = panel_pos
-
-    if density == "touch":
-        meta["panel_height"] = "38"
-    elif density == "compact":
-        meta["panel_height"] = "30"
-    elif density == "default":
-        meta["panel_height"] = "32"
-
-    # 1. Write Single Source of Truth theme/tokens.css
-    lines = [
-        "/* Berry OS — Single Source of Truth Design Tokens (GTK3 + GTK4 Compatible)",
-        f" * @meta preset={meta['preset']}",
-        f" * @meta panel_position={meta['panel_position']}",
-        f" * @meta panel_height={meta['panel_height']}",
-        " */",
-        "",
-    ]
-    for key in (
-        "bg_canvas",
-        "bg_primary",
-        "bg_secondary",
+    ordered_keys = (
+        "bg_desktop",
+        "bg_window",
+        "bg_panel",
         "bg_elevated",
+        "bg_active",
         "border_subtle",
-        "border_active",
+        "border_focus",
         "text_primary",
         "text_secondary",
-        "text_muted",
-        "accent_color",
+        "text_disabled",
+        "accent",
+        "accent_hover",
         "status_ok",
         "status_warn",
-        "status_crit",
-    ):
-        lines.append(f"@define-color {key} {colors[key]};")
-    tokens_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        "status_err",
+    )
+    content = "/* Single Source of Truth Design Tokens (GTK3 & GTK4 Compatible) */\n" + "\n".join(
+        f"@define-color {k} {vals[k]};" for k in ordered_keys
+    ) + "\n"
+    t_path.write_text(content, encoding="utf-8")
 
-    # Sync copy/link into config dirs so GTK3/GTK4 relative @import "tokens.css" always resolves
-    for sub in ("waybar", "gtk-3.0", "gtk-4.0"):
+    # Sync tokens.css next to every GTK3/GTK4 stylesheet that @imports "tokens.css"
+    for sub in ("waybar", "wofi", "nwg-panel", "gtk-3.0", "gtk-4.0"):
         dst = root / "config" / sub / "tokens.css"
+        dst.parent.mkdir(parents=True, exist_ok=True)
         if not dst.is_symlink():
-            dst.write_text(tokens_path.read_text(encoding="utf-8"), encoding="utf-8")
+            dst.write_text(content, encoding="utf-8")
 
-    # 2. Update Waybar config.jsonc (position, height, modular telemetry toggles)
-    wb_path = root / "config" / "waybar" / "config.jsonc"
-    if wb_path.exists():
-        wb = json.loads(wb_path.read_text(encoding="utf-8"))
-        wb["position"] = meta["panel_position"]
-        wb["height"] = int(meta["panel_height"])
-        if visible_modules is not None:
-            ordered = [
-                ("cpu", "custom/cpu_temp"),
-                ("ram", "custom/ram"),
-                ("net", "custom/net"),
-                ("bat", "custom/bat"),
-                ("audio", "pulseaudio"),
-                ("osk", "custom/osk"),
-            ]
-            mods_r = [m_id for key, m_id in ordered if visible_modules.get(key, True)]
-            mods_r.extend(["clock", "custom/quick"])
-            wb["modules-right"] = mods_r
-        wb_path.write_text(json.dumps(wb, indent=2) + "\n", encoding="utf-8")
-
-    # 3. Sync labwc/themerc
-    themerc = root / "config" / "labwc" / "themerc"
-    themerc.write_text(
-        f"border.width: 1\npadding.width: 8\npadding.height: 6\nwindow.handle.width: 0\n"
-        f"window.active.border.color: {colors['accent_color']}\n"
-        f"window.inactive.border.color: {colors['border_subtle']}\n"
-        f"window.active.title.bg: flat solid\n"
-        f"window.active.title.bg.color: {colors['bg_secondary']}\n"
-        f"window.active.label.text.color: {colors['text_primary']}\n"
-        f"window.inactive.title.bg: flat solid\n"
-        f"window.inactive.title.bg.color: {colors['bg_primary']}\n"
-        f"window.inactive.label.text.color: {colors['text_muted']}\n"
-        f"window.active.button.unpressed.image.color: {colors['text_secondary']}\n"
-        f"window.active.button.hover.image.color: {colors['accent_color']}\n"
-        f"window.inactive.button.unpressed.image.color: {colors['text_muted']}\n"
-        f"menu.border.width: 1\nmenu.border.color: {colors['border_subtle']}\n"
-        f"menu.items.bg: flat solid\nmenu.items.bg.color: {colors['bg_secondary']}\n"
-        f"menu.items.text.color: {colors['text_primary']}\n"
-        f"menu.items.active.bg: flat solid\nmenu.items.active.bg.color: {colors['bg_elevated']}\n"
-        f"menu.items.active.text.color: {colors['accent_color']}\n"
-        f"menu.separator.color: {colors['border_subtle']}\n",
+    # Sync labwc/themerc
+    (root / "config" / "labwc" / "themerc").write_text(
+        f"border.width: 1\npadding.width: 10\npadding.height: 7\nwindow.handle.width: 0\nosd.border.width: 1\n"
+        f"window.active.border.color: {vals['border_focus']}\n"
+        f"window.inactive.border.color: {vals['border_subtle']}\n"
+        f"window.active.title.bg: flat solid\nwindow.active.title.bg.color: {vals['bg_panel']}\n"
+        f"window.active.label.text.color: {vals['text_primary']}\n"
+        f"window.inactive.title.bg: flat solid\nwindow.inactive.title.bg.color: {vals['bg_window']}\n"
+        f"window.inactive.label.text.color: {vals['text_disabled']}\n"
+        f"window.active.button.unpressed.image.color: {vals['text_secondary']}\n"
+        f"window.active.button.hover.image.color: {vals['text_primary']}\n"
+        f"window.button.hover.bg.color: {vals['bg_elevated']}\n"
+        f"window.inactive.button.unpressed.image.color: {vals['text_disabled']}\n"
+        f"window.active.button.close.unpressed.image.color: {vals['text_secondary']}\n"
+        f"window.active.button.close.hover.image.color: #FFFFFF\n"
+        f"window.active.button.close.hover.bg.color: {vals['status_err']}\n"
+        f"window.active.button.close.pressed.image.color: #FFFFFF\n"
+        f"menu.border.width: 1\nmenu.border.color: {vals['border_subtle']}\n"
+        f"menu.items.bg: flat solid\nmenu.items.bg.color: {vals['bg_panel']}\n"
+        f"menu.items.text.color: {vals['text_primary']}\n"
+        f"menu.items.active.bg: flat solid\nmenu.items.active.bg.color: {vals['bg_active']}\n"
+        f"menu.items.active.text.color: {vals['accent']}\n"
+        f"menu.separator.color: {vals['border_subtle']}\n",
         encoding="utf-8",
     )
 
-    # 4. Sync fuzzel.ini & mako & foot.ini
-    def _h(c: str) -> str:
-        return c.lstrip("#").lower()
-
-    (root / "config" / "fuzzel" / "fuzzel.ini").write_text(
-        f"[main]\nfont=Inter:size=11\nprompt=\"> \"\nicons-enabled=yes\nicon-theme=Papirus-Dark\n"
-        f"width=44\nhorizontal-pad=12\nvertical-pad=8\ninner-pad=4\nlines=10\n\n"
-        f"[colors]\nbackground={_h(colors['bg_primary'])}ff\ntext={_h(colors['text_primary'])}ff\n"
-        f"match={_h(colors['accent_color'])}ff\nselection={_h(colors['bg_elevated'])}ff\n"
-        f"selection-text={_h(colors['text_primary'])}ff\nselection-match={_h(colors['accent_color'])}ff\n"
-        f"border={_h(colors['accent_color'])}ff\n\n[border]\nwidth=1\nradius=2\n",
-        encoding="utf-8",
-    )
-
+    # Sync mako/config
     (root / "config" / "mako" / "config").write_text(
-        f"font=Inter 10.5\nbackground-color={colors['bg_secondary']}\ntext-color={colors['text_primary']}\n"
-        f"border-color={colors['border_subtle']}\nborder-size=1\nborder-radius=2\npadding=8\nmargin=8\n"
-        f"width=300\ndefault-timeout=4000\non-button-left=dismiss\n\n"
-        f"[urgency=high]\nborder-color={colors['accent_color']}\ndefault-timeout=0\n",
-        encoding="utf-8",
-    )
-
-    (root / "config" / "foot" / "foot.ini").write_text(
-        f"font=JetBrains Mono:size=10.5\npad=6x6\ninitial-window-size-pixels=740x460\n\n"
-        f"[cursor]\nstyle=block\ncolor={_h(colors['bg_primary'])} {_h(colors['accent_color'])}\n\n"
-        f"[colors]\nalpha=1.0\nbackground={_h(colors['bg_primary'])}\nforeground={_h(colors['text_primary'])}\n"
-        f"regular0=181818\nregular1=ef4444\nregular2=22c55e\nregular3=eab308\n"
-        f"regular4=38bdf8\nregular5={_h(colors['accent_color'])}\nregular6=14b8a6\nregular7=d4d4d4\n"
-        f"bright0=555555\nbright1=f87171\nbright2=4ade80\nbright3=facc15\n"
-        f"bright4=7dd3fc\nbright5=ff5c33\nbright6=2dd4bf\nbright7=ffffff\n",
+        f"font=Inter 10\nanchor=bottom-right\nouter-margin=0,12,52,0\nmargin=8\n"
+        f"width=320\npadding=12\nbackground-color={vals['bg_panel']}\n"
+        f"text-color={vals['text_primary']}\nborder-color={vals['border_subtle']}\n"
+        f"border-size=1\nborder-radius=4\ndefault-timeout=5000\n"
+        f"on-button-left=invoke-default-action\non-button-right=dismiss\n\n"
+        f"[urgency=high]\nborder-size=2\nborder-color={vals['status_err']}\ndefault-timeout=0\n\n"
+        f"[urgency=critical]\nborder-size=2\nborder-color={vals['status_err']}\ndefault-timeout=0\n",
         encoding="utf-8",
     )
 
     if reload_live and os.environ.get("WAYLAND_DISPLAY"):
-        gscheme = "prefer-light" if meta["preset"] == "light" else "prefer-dark"
-        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", gscheme], check=False)
+        is_light = preset == "light"
+        subprocess.run(
+            ["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", "prefer-light" if is_light else "prefer-dark"],
+            check=False,
+        )
         subprocess.run(["labwc", "--reconfigure"], check=False)
         subprocess.run(["makoctl", "reload"], check=False)
-        subprocess.run(["pkill", "-x", "waybar"], check=False)
-        time.sleep(0.15)
-        subprocess.Popen(
-            ["waybar", "-c", str(wb_path), "-s", str(root / "config" / "waybar" / "style.css")],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
+        subprocess.run(["pkill", "-SIGUSR2", "waybar"], check=False)
+
+
+def _run_gui() -> int:
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gtk
+
+    class CustomizeWin(Gtk.ApplicationWindow):
+        def __init__(self, app: Gtk.Application) -> None:
+            super().__init__(application=app, title="Customize Theme & Accent")
+            self.set_default_size(460, 250)
+            self.set_resizable(False)
+
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            box.set_margin_top(16)
+            box.set_margin_bottom(16)
+            box.set_margin_start(16)
+            box.set_margin_end(16)
+
+            box.append(Gtk.Label(label="Theme Mode", xalign=0))
+            p_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, homogeneous=True)
+            for pid, label in (("dark", "Slate Dark"), ("oled", "OLED Black"), ("light", "Clean Light")):
+                b = Gtk.Button(label=label)
+                b.connect("clicked", lambda _b, p=pid: apply_tokens(preset=p))
+                p_row.append(b)
+            box.append(p_row)
+
+            box.append(Gtk.Label(label="Accent Color", xalign=0))
+            a_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6, homogeneous=True)
+            for label, hx, hov in ACCENTS:
+                ab = Gtk.Button(label=label.split()[0])
+                ab.connect("clicked", lambda _b, c=hx, h=hov: apply_tokens(accent=c, accent_hover=h))
+                a_row.append(ab)
+            box.append(a_row)
+
+            self.set_child(box)
+
+    class CustomizeApp(Gtk.Application):
+        def __init__(self) -> None:
+            super().__init__(application_id="com.ontaic.berry.customize")
+
+        def do_activate(self) -> None:
+            CustomizeWin(self).present()
+
+    return CustomizeApp().run([])
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Apply Berry theme/panel settings live")
+    parser = argparse.ArgumentParser(description="Berry Live Theme & Accent Switcher")
     parser.add_argument("--preset", choices=("dark", "oled", "light"), default=None)
-    parser.add_argument("--accent", default=None, help="Hex color like #FF3600")
-    parser.add_argument("--position", choices=("top", "bottom"), default=None)
-    parser.add_argument("--density", choices=("compact", "default", "touch"), default=None)
-    parser.add_argument("--no-reload", action="store_true")
+    parser.add_argument("--accent", default=None)
+    parser.add_argument("--sync-only", action="store_true")
     args = parser.parse_args()
-    apply_customization(
-        preset=args.preset,
-        accent=args.accent,
-        panel_pos=args.position,
-        density=args.density,
-        reload_live=not args.no_reload,
-    )
-    return 0
+
+    if args.sync_only or args.preset or args.accent:
+        apply_tokens(preset=args.preset, accent=args.accent, reload_live=not args.sync_only)
+        return 0
+
+    try:
+        return _run_gui()
+    except ImportError as exc:
+        print(f"GTK4 unavailable: {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
-# Berry by Ontaic
+# Berry by Ontaic — Windows-Familiar Wayland Desktop for Raspberry Pi OS
 
-A lightweight, zero-terminal-required Wayland desktop environment for Raspberry Pi (Debian ARM64).
+A fast, clean, Windows-familiar Wayland redesign built directly on top of **Raspberry Pi OS (Debian 13 Trixie / Bookworm ARM64)**.
 
-Built strictly on native Wayland components (`labwc`, `waybar`, `fuzzel`, `mako`, `foot`, `thunar`) and two modular GTK4 tools (**Control Center** and **1-Click App Store**) that read from a single color/typography file: [`theme/tokens.css`](theme/tokens.css).
+Instead of rewriting core OS utilities from scratch, Berry keeps 100% of Raspberry Pi OS's native, battle-tested backends (`labwc`, `NetworkManager` + `nm-applet`, `PipeWire` + `pavucontrol`, `blueman`, `pcmanfm`, `gnome-software` + Flathub + `Pi-Apps`, and the native Raspberry Pi Control Centre `rpcc`) and unifies them under a single slate-dark design system ([`theme/tokens.css`](theme/tokens.css)).
 
 ---
 
@@ -15,40 +15,39 @@ cd berry
 sudo reboot
 ```
 
-`install.sh` backs up any existing `~/.config/` folders to `~/.config/berry-backup-<timestamp>/`, installs the Wayland packages, and symlinks `config/*` and `theme/tokens.css` directly into `~/.config/` so `git pull` updates your desktop immediately.
+`install.sh` disables Wi-Fi power saving permanently (`/etc/NetworkManager/conf.d/wifi-powersave-off.conf`), installs the native Wayland package stack, registers Flathub + Pi-Apps, backs up existing `~/.config/` directories, and symlinks `config/*` and `theme/tokens.css` into `~/.config/`.
 
 ---
 
-## What It Solves Without Touching the Terminal
+## Desktop Overview
 
-1. **1-Click App Store (`berry-store`)**: Wraps Debian `apt` and Flathub ARM64 behind plain `Install`, `Update`, and `Remove` buttons with human-readable descriptions and a live progress bar (zero Ubuntu Snap bloat).
-2. **Zero-Pain Network Manager (`berry-control-center --tab network`)**: Simultaneous Ethernet + Wi-Fi status, 1-click **Disable Wi-Fi Power Saving** toggle, Static IPv4 + DHCP restore, 1-click Wi-Fi Hotspot creation, and WireGuard/OpenVPN `.conf` import.
-3. **Hardware, Audio & Display Hub**:
-   - Instant PipeWire/PulseAudio output switcher (HDMI / 3.5mm / USB / Bluetooth) + Bluetooth pairing.
-   - Display resolution, scaling (`100%`–`200%`), and rotation (`0°/90°/180°/270°`) with a **10-second auto-revert safety timer**.
-   - 1-click On-Screen Keyboard (`wvkbd`), Pi bus switches (`SSH`, `VNC`, `SPI`, `I2C`, `UART`, `Camera`, `Fan`), plain-English undervoltage alerts, and a 40-pin live GPIO viewer.
-4. **1-Click System Updater & Cleaner**: Single button in Control Center running `apt` + `flatpak` upgrades and cache cleanup with a progress bar and expandable log.
-5. **Live Customization**: Switch Dark / OLED / Light themes, custom `#HEX` accent color, Top/Bottom panel position, Compact/Touch sizing, and top-bar telemetry modules live without rebooting.
+- **40px Docked Bottom Taskbar (`waybar`)**:
+  - **Left**: `44px` Start button (`Super` key tap) + `36×36px` pinned quick-launch icons (`pcmanfm`, Browser, `gnome-software`, Terminal, Raspberry Pi Control Centre).
+  - **Center-Left**: Open window tasklist (`wlr/taskbar`) with `16px` Papirus icons, `#3B82F6` active underline, and click-to-focus/minimize.
+  - **Right**: Native System Tray (`nm-applet` for Wi-Fi/Ethernet/VPN/Hotspot + `blueman-applet` for Bluetooth), Audio control (`pavucontrol`), CPU Temp & Undervoltage Health Pill (`44°C`), On-Screen Keyboard toggle (`squeekboard`), 24h Clock + Date with hover calendar, and `8px` far-right **Show Desktop** sliver.
+- **Bottom-Left Start Menu (`nwg-menu` / `wofi`)**: `540×480px` searchable app menu anchored bottom-left with `24px` `Papirus-Dark` icons and quick power/settings entries.
+- **Windows-Familiar Window Manager (`labwc`)**: `32px` titlebars (`icon : minimize, maximize, close`) with `#EF4444` red close hover, edge snapping (50/50 left/right, top maximize), `Super` tap Start Menu, `Alt+Tab`, `Super+D` Show Desktop, `Super+E` Files, `Super+L` Lock (`swaylock`), `Ctrl+Alt+T` Terminal, `Alt+F4` Close, and `Print` region screenshots (`~/Pictures/Screenshots`).
+- **Bottom-Right Notifications (`mako`)**: `320px` popups anchored `12px` right and `52px` from bottom (clearing the `40px` taskbar), with critical `#EF4444` borders for undervoltage alerts.
 
 ---
 
-## Modular Layout
+## Repository Structure
 
 ```text
 berry/
-├── theme/tokens.css        # Single Source of Truth (@define-color tokens)
+├── theme/
+│   ├── tokens.css          # Single Source of Truth (@define-color tokens)
+│   └── wallpaper.png       # Matte #0F1115 canvas
 ├── config/
-│   ├── labwc/              # rc.xml, themerc, menu.xml, autostart
-│   ├── waybar/             # config.jsonc + GTK3-safe style.css
-│   ├── fuzzel/             # fuzzel.ini
-│   ├── mako/               # config
-│   ├── foot/               # foot.ini
-│   └── gtk-3.0 / gtk-4.0/  # Flat GTK3 (Thunar) & GTK4 overrides
-├── apps/
-│   ├── control-center/     # Unified Settings GUI + Quick Drawer
-│   └── app-store/          # 1-Click App Store + curated apps.json
-├── scripts/                # Telemetry, workspace, OSK, live theme reload, PolicyKit helper
-└── install.sh              # Idempotent installer + safe backup & symlinker
+│   ├── waybar/             # 40px bottom taskbar (config.jsonc + GTK3 style.css)
+│   ├── wofi/               # Bottom-left Start Menu config & CSS
+│   ├── nwg-panel/          # Categorized Start Menu CSS (when nwg-menu is present)
+│   ├── labwc/              # rc.xml, 32px themerc, menu.xml, autostart
+│   ├── mako/               # Bottom-right notification config
+│   ├── foot/               # Terminal theme
+│   └── gtk-3.0 / gtk-4.0/  # Unified dark CSS & Papirus-Dark settings.ini
+├── scripts/                # Small POSIX/Python launcher & health helpers
+└── install.sh              # Idempotent installer, Wi-Fi fix, backup & symlinker
 ```
 
 ---

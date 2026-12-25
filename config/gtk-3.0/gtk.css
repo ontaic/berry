@@ -1,17 +1,16 @@
-/* Berry Flat GTK3 Override (Thunar, Polkit dialogs) — Imports Single Source of Truth tokens.css */
+/* Unified GTK3 Theme Override (pcmanfm, pavucontrol, nm-applet, blueman) */
 @import "tokens.css";
 
 * {
   box-shadow: none;
   text-shadow: none;
   background-image: none;
-  border-radius: 2px;
 }
 
 window,
 dialog,
 .background {
-  background-color: @bg_primary;
+  background-color: @bg_window;
   color: @text_primary;
 }
 
@@ -19,7 +18,7 @@ headerbar,
 .titlebar,
 menubar,
 toolbar {
-  background-color: @bg_secondary;
+  background-color: @bg_panel;
   color: @text_primary;
   border-bottom: 1px solid @border_subtle;
 }
@@ -27,44 +26,71 @@ toolbar {
 .sidebar,
 placessidebar,
 placessidebar list {
-  background-color: @bg_secondary;
+  background-color: @bg_panel;
   color: @text_primary;
   border-right: 1px solid @border_subtle;
 }
 
 treeview.view,
 iconview,
-.view {
-  background-color: @bg_primary;
+.view,
+textview text {
+  background-color: @bg_window;
   color: @text_primary;
 }
 
 treeview.view:selected,
 iconview:selected,
 row:selected {
-  background-color: @bg_elevated;
+  background-color: @accent;
+  color: #FFFFFF;
+}
+
+menu,
+popover,
+.csd popover {
+  background-color: @bg_panel;
+  color: @text_primary;
+  border: 1px solid @border_subtle;
+  border-radius: 4px;
+}
+
+menuitem:hover {
+  background-color: @bg_active;
   color: @text_primary;
 }
 
 button {
-  background-color: @bg_secondary;
+  background-color: @bg_elevated;
   color: @text_primary;
   border: 1px solid @border_subtle;
+  border-radius: 4px;
   padding: 4px 10px;
 }
 
 button:hover {
-  background-color: @bg_elevated;
-  border-color: @border_active;
+  background-color: @bg_active;
+  border-color: @border_focus;
+}
+
+button.suggested-action {
+  background-color: @accent;
+  color: #FFFFFF;
+  border-color: @accent;
+}
+
+button.suggested-action:hover {
+  background-color: @accent_hover;
 }
 
 entry {
-  background-color: @bg_primary;
+  background-color: @bg_elevated;
   color: @text_primary;
   border: 1px solid @border_subtle;
+  border-radius: 4px;
   padding: 4px 8px;
 }
 
 entry:focus {
-  border-color: @accent_color;
+  border-color: @border_focus;
 }

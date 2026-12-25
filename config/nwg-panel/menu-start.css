@@ -1,0 +1,65 @@
+/* Windows-Style Two-Column Categorized Start Menu (nwg-menu GTK3 CSS importing tokens.css) */
+@import "tokens.css";
+
+* {
+  box-shadow: none;
+  text-shadow: none;
+  background-image: none;
+  transition: none;
+}
+
+window {
+  background-color: @bg_panel;
+  color: @text_primary;
+  border: 1px solid @border_subtle;
+  border-radius: 4px;
+  font-family: "Inter", "Cantarell", sans-serif;
+  font-size: 13px;
+}
+
+entry {
+  min-height: 36px;
+  background-color: @bg_elevated;
+  color: @text_primary;
+  border: 1px solid @border_subtle;
+  border-radius: 4px;
+  margin: 8px;
+  padding: 0 10px;
+}
+
+entry:focus {
+  border: 1px solid @border_focus;
+}
+
+button {
+  background-color: transparent;
+  color: @text_primary;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+
+button:hover {
+  background-color: @bg_elevated;
+}
+
+button:active,
+button:checked {
+  background-color: @bg_active;
+  border-color: @accent;
+}
+
+#PinnedBox,
+#CategoryBox {
+  background-color: @bg_panel;
+  border-right: 1px solid @border_subtle;
+  min-width: 160px;
+  padding: 4px;
+}
+
+#BottomBox {
+  background-color: @bg_panel;
+  border-top: 1px solid @border_subtle;
+  min-height: 44px;
+  padding: 4px 8px;
+}

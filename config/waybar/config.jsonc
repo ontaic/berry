@@ -1,115 +1,94 @@
 {
-  "name": "topbar",
+  "name": "taskbar",
   "layer": "top",
-  "position": "top",
-  "height": 32,
-  "spacing": 0,
+  "position": "bottom",
+  "height": 40,
+  "spacing": 2,
   "modules-left": [
-    "custom/launcher",
-    "custom/ws1",
-    "custom/ws2",
-    "custom/ws3",
-    "custom/ws4",
-    "custom/store"
-  ],
-  "modules-center": [
+    "custom/start",
+    "custom/ql_files",
+    "custom/ql_browser",
+    "custom/ql_store",
+    "custom/ql_term",
+    "custom/ql_settings",
     "wlr/taskbar"
   ],
   "modules-right": [
-    "custom/cpu_temp",
-    "custom/ram",
-    "custom/net",
-    "custom/bat",
+    "tray",
     "pulseaudio",
+    "custom/health",
     "custom/osk",
     "clock",
-    "custom/quick"
+    "custom/showdesktop"
   ],
-  "custom/launcher": {
-    "format": "[ :: ]",
-    "tooltip-format": "Applications & Search (Super+Space)",
-    "on-click": "fuzzel"
+
+  "custom/start": {
+    "format": "",
+    "tooltip-format": "Start (Super)",
+    "on-click": "/usr/local/bin/berry-start-menu"
   },
-  "custom/ws1": {
-    "exec": "/usr/local/bin/berry-workspace --get 1",
-    "return-type": "json",
-    "interval": 5,
-    "signal": 8,
-    "on-click": "/usr/local/bin/berry-workspace 1"
+  "custom/ql_files": {
+    "format": "",
+    "tooltip-format": "File Manager (Super+E)",
+    "on-click": "pcmanfm"
   },
-  "custom/ws2": {
-    "exec": "/usr/local/bin/berry-workspace --get 2",
-    "return-type": "json",
-    "interval": 5,
-    "signal": 8,
-    "on-click": "/usr/local/bin/berry-workspace 2"
+  "custom/ql_browser": {
+    "format": "",
+    "tooltip-format": "Web Browser",
+    "on-click": "/usr/local/bin/berry-open-browser"
   },
-  "custom/ws3": {
-    "exec": "/usr/local/bin/berry-workspace --get 3",
-    "return-type": "json",
-    "interval": 5,
-    "signal": 8,
-    "on-click": "/usr/local/bin/berry-workspace 3"
+  "custom/ql_store": {
+    "format": "",
+    "tooltip-format": "Software Store",
+    "on-click": "gnome-software"
   },
-  "custom/ws4": {
-    "exec": "/usr/local/bin/berry-workspace --get 4",
-    "return-type": "json",
-    "interval": 5,
-    "signal": 8,
-    "on-click": "/usr/local/bin/berry-workspace 4"
+  "custom/ql_term": {
+    "format": "",
+    "tooltip-format": "Terminal (Ctrl+Alt+T)",
+    "on-click": "/usr/local/bin/berry-open-terminal"
   },
-  "custom/store": {
-    "format": "STORE",
-    "tooltip-format": "1-Click App Store",
-    "on-click": "berry-store"
+  "custom/ql_settings": {
+    "format": "",
+    "tooltip-format": "Raspberry Pi Control Centre",
+    "on-click": "/usr/local/bin/berry-open-settings"
   },
   "wlr/taskbar": {
-    "format": "{title:.38}",
+    "format": "{icon} {title:.18}",
+    "icon-size": 16,
     "tooltip-format": "{title}",
-    "on-click": "activate",
+    "on-click": "minimize-raise",
     "on-click-middle": "close"
   },
-  "custom/cpu_temp": {
-    "exec": "/usr/local/bin/berry-telemetry --cpu-temp",
-    "return-type": "json",
-    "interval": 3,
-    "on-click": "berry-control-center --tab hardware"
-  },
-  "custom/ram": {
-    "exec": "/usr/local/bin/berry-telemetry --ram",
-    "return-type": "json",
-    "interval": 4,
-    "on-click": "berry-control-center --tab updater"
-  },
-  "custom/net": {
-    "exec": "/usr/local/bin/berry-telemetry --net",
-    "return-type": "json",
-    "interval": 4,
-    "on-click": "berry-control-center --tab network"
-  },
-  "custom/bat": {
-    "exec": "/usr/local/bin/berry-telemetry --bat",
-    "return-type": "json",
-    "interval": 15,
-    "on-click": "berry-control-center --tab hardware"
+  "tray": {
+    "icon-size": 16,
+    "spacing": 8
   },
   "pulseaudio": {
-    "format": "VOL {volume}%",
-    "format-muted": "VOL MUTE",
-    "on-click": "berry-control-center --tab audio"
+    "format": "  {volume}%",
+    "format-muted": "  Mute",
+    "tooltip-format": "{desc} ({volume}%)\nLeft-click: Audio Mixer  •  Right-click: Mute",
+    "on-click": "pavucontrol",
+    "on-click-right": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
+    "scroll-step": 5
+  },
+  "custom/health": {
+    "exec": "/usr/local/bin/berry-hw-health",
+    "return-type": "json",
+    "interval": 4,
+    "on-click": "/usr/local/bin/berry-open-taskmgr"
   },
   "custom/osk": {
-    "format": "OSK",
+    "format": "",
     "tooltip-format": "Toggle On-Screen Keyboard",
     "on-click": "/usr/local/bin/berry-osk"
   },
   "clock": {
-    "format": "{:%H:%M}",
-    "tooltip-format": "{:%A, %Y-%m-%d  %H:%M}"
+    "format": "{:%H:%M · %d %b}",
+    "tooltip-format": "<tt>{calendar}</tt>"
   },
-  "custom/quick": {
-    "format": "CFG",
-    "tooltip-format": "Quick Controls & Power",
-    "on-click": "berry-drawer"
+  "custom/showdesktop": {
+    "format": " ",
+    "tooltip-format": "Show Desktop (Super+D)",
+    "on-click": "/usr/local/bin/berry-show-desktop"
   }
 }

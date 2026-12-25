@@ -1,0 +1,78 @@
+/* Windows-Style Bottom-Left Start Menu (Wofi GTK3 CSS importing tokens.css) */
+@import "tokens.css";
+
+* {
+  box-shadow: none;
+  text-shadow: none;
+  background-image: none;
+  transition: none;
+}
+
+window {
+  background-color: @bg_panel;
+  color: @text_primary;
+  border: 1px solid @border_subtle;
+  border-radius: 4px;
+  font-family: "Inter", "Cantarell", sans-serif;
+  font-size: 13px;
+}
+
+#outer-box {
+  margin: 10px;
+  background-color: @bg_panel;
+}
+
+/* 36px Top Search Input */
+#input {
+  min-height: 36px;
+  margin: 0 0 8px 0;
+  padding: 0 10px;
+  background-color: @bg_elevated;
+  color: @text_primary;
+  border: 1px solid @border_subtle;
+  border-radius: 4px;
+}
+
+#input:focus {
+  border: 1px solid @border_focus;
+}
+
+#scroll {
+  margin: 0;
+  background-color: @bg_panel;
+}
+
+#inner-box {
+  background-color: @bg_panel;
+}
+
+#entry {
+  padding: 6px 8px;
+  margin: 1px 0;
+  border-radius: 4px;
+  background-color: transparent;
+  color: @text_primary;
+}
+
+#entry:hover {
+  background-color: @bg_elevated;
+}
+
+#entry:selected {
+  background-color: @bg_active;
+  color: @text_primary;
+  border-left: 2px solid @accent;
+}
+
+#img {
+  margin-right: 10px;
+}
+
+#text {
+  color: @text_primary;
+}
+
+#text:selected {
+  color: @text_primary;
+  font-weight: 600;
+}

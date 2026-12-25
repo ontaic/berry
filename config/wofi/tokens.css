@@ -1,0 +1,16 @@
+/* Single Source of Truth Design Tokens (GTK3 & GTK4 Compatible) */
+@define-color bg_desktop #0F1115;
+@define-color bg_window #14161A;
+@define-color bg_panel #1B1E24;
+@define-color bg_elevated #232730;
+@define-color bg_active #2C323E;
+@define-color border_subtle #2A2F3A;
+@define-color border_focus #4C566A;
+@define-color text_primary #F1F3F5;
+@define-color text_secondary #9AA4B2;
+@define-color text_disabled #565E6D;
+@define-color accent #3B82F6;
+@define-color accent_hover #2563EB;
+@define-color status_ok #22C55E;
+@define-color status_warn #EAB308;
+@define-color status_err #EF4444;

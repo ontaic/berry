@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Settings (Control Centre)
+Comment=Open native Raspberry Pi Control Centre
+Exec=/usr/local/bin/berry-open-settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;System;
+Keywords=settings;control;raspberry;config;display;

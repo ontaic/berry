@@ -1,24 +1,30 @@
 border.width: 1
-padding.width: 8
-padding.height: 6
+padding.width: 10
+padding.height: 7
 window.handle.width: 0
-window.active.border.color: #FF3600
-window.inactive.border.color: #262626
+osd.border.width: 1
+window.active.border.color: #4C566A
+window.inactive.border.color: #2A2F3A
 window.active.title.bg: flat solid
-window.active.title.bg.color: #181818
-window.active.label.text.color: #F1F1F1
+window.active.title.bg.color: #1B1E24
+window.active.label.text.color: #F1F3F5
 window.inactive.title.bg: flat solid
-window.inactive.title.bg.color: #121212
-window.inactive.label.text.color: #555555
-window.active.button.unpressed.image.color: #9A9A9A
-window.active.button.hover.image.color: #FF3600
-window.inactive.button.unpressed.image.color: #555555
+window.inactive.title.bg.color: #14161A
+window.inactive.label.text.color: #565E6D
+window.active.button.unpressed.image.color: #9AA4B2
+window.active.button.hover.image.color: #F1F3F5
+window.button.hover.bg.color: #232730
+window.inactive.button.unpressed.image.color: #565E6D
+window.active.button.close.unpressed.image.color: #9AA4B2
+window.active.button.close.hover.image.color: #FFFFFF
+window.active.button.close.hover.bg.color: #EF4444
+window.active.button.close.pressed.image.color: #FFFFFF
 menu.border.width: 1
-menu.border.color: #262626
+menu.border.color: #2A2F3A
 menu.items.bg: flat solid
-menu.items.bg.color: #181818
-menu.items.text.color: #F1F1F1
+menu.items.bg.color: #1B1E24
+menu.items.text.color: #F1F3F5
 menu.items.active.bg: flat solid
-menu.items.active.bg.color: #222222
-menu.items.active.text.color: #FF3600
-menu.separator.color: #262626
+menu.items.active.bg.color: #2C323E
+menu.items.active.text.color: #3B82F6
+menu.separator.color: #2A2F3A

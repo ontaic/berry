@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Run unit, GTK3/Waybar CSS, labwc XML, and anti-slop tests
+      - name: Run Golden Rule, GTK3 CSS, labwc XML, and token tests
         run: python3 -m unittest discover -s tests -v
 
       - name: Lint shell scripts with shellcheck
@@ -25,8 +25,13 @@ jobs:
             install.sh \
             config/labwc/autostart \
             scripts/berry-session.sh \
-            scripts/workspace.sh \
+            scripts/toggle-start-menu.sh \
+            scripts/open-settings.sh \
+            scripts/open-browser.sh \
+            scripts/open-terminal.sh \
+            scripts/open-taskmgr.sh \
+            scripts/show-desktop.sh \
             scripts/osk-toggle.sh \
-            scripts/hw-helper.sh \
+            scripts/screenshot.sh \
             scripts/install-on-pi.sh \
             build/scripts/build-image.sh
